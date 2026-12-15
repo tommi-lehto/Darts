@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fi">
+<html lang="fi" data-skin="arena">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Darts</title>
 <meta name="claude:search" content="Darts-pistelaskuri ja harjoitussovellus puhelimelle: X01 seteillä ja legeillä, Cricket, Around the Clock, Bob's 27 ja tuplaharjoitus, botti vastustajaksi, aloittajan ja parien arvonta pudotuspeliturnaukseksi. Areenatyylinen selostaja huutaa pisteet ja lopetukset. Kehitysnäkymä seuraa keskiarvoa, checkout-prosenttia sekä tuplien ja triplojen osumia. Neljä ulkoasua: tumma sähkönsininen, liitutaulu, punavalkoinen areena ja vaalea päiväteema.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&family=Anton&display=swap" rel="stylesheet">
 <style>
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
 --bg:#070a12;--panel:#10151f;--panel2:#1a2132;--ink:#eef3ff;--mute:#8d97ad;--line:#222b3d;
@@ -395,7 +395,7 @@ const lab=d=>!d.m||!d.n?'Ohi':d.n===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===
 
 /* ---------- state ---------- */
 const LS='darts.v1',LSL='darts.live';
-let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,skin:'blue',dt:'fav',dr:10,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
+let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,skin:'arena',dt:'fav',dr:10,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
 let UNDO=[],DB=null,UID=null,TTS=null,botT=null,errT=null;
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');if(d.players)S.players=d.players;if(d.games)S.games=d.games;if(d.cfg){Object.assign(S.cfg,d.cfg);if(d.cfg.ln==null){S.cfg.fmt='ft';S.cfg.ln=d.cfg.legs||1;S.cfg.sn=0}}const l=JSON.parse(localStorage.getItem(LSL)||'null');if(l&&!l.over)S.live=l}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:S.players,games:S.games,cfg:S.cfg}))}catch(e){}}
@@ -708,9 +708,9 @@ async function initDb(){try{
 }catch(e){}}
 
 /* ---------- views ---------- */
-const SKINS=[['blue','Sininen','linear-gradient(135deg,#070a12 50%,#2f6bff 50%)'],['chalk','Liitutaulu','linear-gradient(135deg,#1d2924 50%,#d9372e 50%)'],['arena','Areena','linear-gradient(135deg,#fff 50%,#e4132e 50%)'],['day','Päivä','linear-gradient(135deg,#fff 50%,#0b8343 50%)']];
+const SKINS=[['arena','Areena','linear-gradient(135deg,#fff 50%,#e4132e 50%)'],['blue','Sininen','linear-gradient(135deg,#070a12 50%,#2f6bff 50%)'],['chalk','Liitutaulu','linear-gradient(135deg,#1d2924 50%,#d9372e 50%)'],['day','Päivä','linear-gradient(135deg,#fff 50%,#0b8343 50%)']];
 const SKF={chalk:'Kalam:wght@400;700',arena:'Anton',day:'Barlow+Condensed:wght@600;700;800'};
-function applySkin(){const k=S.cfg.skin||'blue',r=document.documentElement;if(k==='blue')delete r.dataset.skin;else r.dataset.skin=k;
+function applySkin(){const k=S.cfg.skin||'arena',r=document.documentElement;if(k==='blue')delete r.dataset.skin;else r.dataset.skin=k;
   if(SKF[k]&&!document.getElementById('skf-'+k)){const l=document.createElement('link');l.id='skf-'+k;l.rel='stylesheet';l.href=`https://fonts.googleapis.com/css2?family=${SKF[k]}&display=swap`;document.head.appendChild(l)}}
 function render(){applySkin();
   for(const v of ['play','stats','hist'])$('#nav-'+v).setAttribute('aria-current',(S.view===v||(v==='play'&&S.view==='game'))?'page':'false');
@@ -751,7 +751,7 @@ function vPlay(){
   ${c.sel.length>1?`<label class="lbl">Aloittaja</label><div class="row">${chip('draw',1,c.draw,'Arvonta')}${chip('draw',0,!c.draw,'Valittu järjestys')}</div>`:''}
   ${tourCard()}
   <div style="margin-top:24px"><button class="btn big" data-act="go" id="startb">Aloita peli</button></div>
-  <div class="card" style="margin-top:28px"><h3>Ulkoasu</h3><div class="skins" style="margin-top:12px">${SKINS.map(([k,n,g])=>`<button class="skin" data-act="skin" data-v="${k}" aria-pressed="${(c.skin||'blue')===k}"><i style="background:${g}"></i>${n}</button>`).join('')}</div></div>
+  <div class="card" style="margin-top:28px"><h3>Ulkoasu</h3><div class="skins" style="margin-top:12px">${SKINS.map(([k,n,g])=>`<button class="skin" data-act="skin" data-v="${k}" aria-pressed="${(c.skin||'arena')===k}"><i style="background:${g}"></i>${n}</button>`).join('')}</div></div>
   <div class="card" style="margin-top:12px"><h3>Selostajan ääni</h3>
   <p class="muted small" style="margin:6px 0 12px">${packN()?`Oma äänipaketti käytössä: ${packN()} ääntä. Paketista puuttuvat huudot tulevat sovelluksen omalta selostajalta.`:'Sovelluksen oma selostaja huutaa pisteet, lopetukset ja jäljellä olevat pisteet. Halutessasi voit korvata äänet omalla paketilla: zip tai mp3/wav-tiedostot nimettynä esim. 0–180, gameon, gameshot, busted, yr_2–yr_170. Oma paketti tallentuu vain tähän laitteeseen.'}</p>
   <div class="row"><label class="btn alt" for="vp" style="display:inline-flex;align-items:center;cursor:pointer">Lataa oma äänipaketti</label><input id="vp" type="file" accept=".zip,.mp3,.wav,audio/mpeg,audio/wav,application/zip" multiple style="position:absolute;width:1px;height:1px;opacity:0">
