@@ -413,14 +413,28 @@ async function playUrl(u,max=8000,fade=false){if(u.startsWith('b:')){try{u=await
   return new Promise(r=>{const a=new Audio(u);curA=a;let done=false;const d=()=>{if(done)return;done=true;clearTimeout(t);r()};
   const t=setTimeout(()=>{if(!fade){d();return}let v=1;const f=setInterval(()=>{v-=.08;if(v<=0||a.paused){clearInterval(f);a.pause();d()}else a.volume=v},90)},max);
   a.onended=a.onerror=d;a.play().catch(d)})}
+/* intro music: always fades out (max 15 s), and the caller comes in while the music is still fading underneath */
+let introA=null;
+function playIntro(u,max=15){return new Promise(r=>{const a=new Audio(u);let g=null,fading=false,res=false;const ac=audio();
+  try{if(ac&&ac.state==='running'){const src=ac.createMediaElementSource(a);g=ac.createGain();src.connect(g);g.connect(ac.destination)}}catch(e){g=null}
+  const vol=v=>{v=Math.max(0,Math.min(1,v));if(g)g.gain.value=v;else try{a.volume=v}catch(e){}};
+  const go=()=>{if(!res){res=true;r()}};
+  const fade=(len,lead)=>{if(fading)return;fading=true;const t0=performance.now();const iv=setInterval(()=>{const k=(performance.now()-t0)/1000/len;
+      if(k>=1||a.paused){clearInterval(iv);a.pause();vol(0);if(introA===a)introA=null;go();return}
+      vol((1-k)*(1-k));if(k*len>=lead)go()},40)};
+  a.fadeNow=()=>fade(.7,0);introA=a;
+  a.ontimeupdate=()=>{const D=isFinite(a.duration)?Math.min(a.duration,max):max,len=Math.min(3.5,D*.4);if(a.currentTime>=D-len)fade(len,len*.45)};
+  a.onended=a.onerror=()=>{if(introA===a)introA=null;go()};
+  setTimeout(()=>fade(3.5,1.6),(max+1)*1000);
+  a.play().catch(go)})}
 function sayWait(t){return new Promise(r=>{if(TTS){TTS.speak(t,{language:'en',voice:'rounded',rate:.88}).then(r,r);return}
   try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(VO)u.voice=VO;u.rate=.85;u.pitch=.8;u.onend=u.onerror=()=>r();speechSynthesis.speak(u)}catch(e){r()}})}
 /* parts: [{o:[[key,...],...], t:'tts text'}]: first option whose clips all exist is played, else the text is spoken */
 async function call(parts){if(!S.cfg.voice)return;
-  const tok=++playTok;try{curA?.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{TTS?.stop()}catch(e){}
+  const tok=++playTok;try{curA?.pause()}catch(e){}if(!parts.some(p=>p.o?.some(o=>o.includes('intro'))))introA?.fadeNow?.();try{speechSynthesis.cancel()}catch(e){}try{TTS?.stop()}catch(e){}
   speaking=Date.now()+60000;
   for(const p of parts){if(tok!==playTok)return;const seq=(p.o||[]).find(o=>o.every(clip));
-    if(seq){for(const k of seq){if(tok!==playTok)return;await(k==='intro'?playUrl(clip(k),15000,true):playUrl(clip(k)))}}else if(p.t)await sayWait(p.t)}
+    if(seq){for(const k of seq){if(tok!==playTok)return;await(k==='intro'?playIntro(clip(k)):playUrl(clip(k)))}}else if(p.t)await sayWait(p.t)}
   speaking=Date.now()}
 function remCall(L){const r=L.rem[L.cur],nm=L.players[L.cur].name;
   return route(r,3,L.cfg.out)||r<=170?{o:[['yr_'+r],['you_require','c_'+r]],t:`${nm}, you require ${words(r)}.`}:{o:[['left_'+r],[String(r),'left']],t:`${nm}, ${words(r)}.`}}
