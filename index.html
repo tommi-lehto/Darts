@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Darts</title>
-<meta name="claude:search" content="Darts-pistelaskuri ja harjoitussovellus: X01 (301/501/701), Cricket, Around the Clock ja Bob's 27, botti vastustajaksi. Mukana selostaja, joka huutaa pisteet ja lopetukset areenatyyliin. Puhelimelle mitoitettu pelinäkymä ilman vierittämistä. Pisteet syötetään vuoron summana, tikka kerrallaan numeroilla tupla- ja triplanapeilla tai napauttamalla tikkataulua, ja sovellus ehdottaa lopetuksia. Kehitysnäkymä näyttää keskiarvon, first 9:n, checkout-prosentin ja ennätysten muutoksen kuvaajina pelistä toiseen. Tumma ilme sähkönsinisin korostuksin ja taustakuvana savuinen tikkataulu, johon on osunut kolme tikkaa, isot pyöreät pistekortit ja hehkuvat painikkeet.">
+<meta name="claude:search" content="Darts-pistelaskuri ja harjoitussovellus puhelimelle: X01 seteillä ja legeillä, Cricket, Around the Clock, Bob's 27 ja tuplaharjoitus, botti vastustajaksi, aloittajan ja parien arvonta pudotuspeliturnaukseksi. Areenatyylinen selostaja huutaa pisteet ja lopetukset. Kehitysnäkymä seuraa keskiarvoa, checkout-prosenttia sekä tuplien ja triplojen osumia. Neljä ulkoasua: tumma sähkönsininen, liitutaulu, punavalkoinen areena ja vaalea päiväteema.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -284,6 +284,84 @@ body.ingame main{padding:0}
 @media(max-width:860px){.setup,.game,.grid2{grid-template-columns:minmax(0,1fr)}.setup .hero{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.gtop{padding-block:10px}.gtop .btn{padding:8px 14px;min-height:44px;font-size:15px}.gtop h3{flex-basis:100%}.pc{padding:10px 12px}.pc .big{font-size:50px}.pc .last{display:none}.hint{margin-top:8px;min-height:0;padding:8px 12px}.pad button{min-height:56px}.disp .num{font-size:46px}.board{padding:8px;border-radius:22px}}
 @media(max-width:420px){nav button{padding:8px 11px}.brand{font-size:20px}.modes{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- skins (html[data-skin]) ---------- */
+/* Liitutaulu: pub chalkboard, chalk handwriting, board red + green */
+html[data-skin=chalk]{--bg:#1d2924;--panel:#24322c;--panel2:#2c3c35;--ink:#f3f1e7;--mute:#a7b3ab;--line:rgba(243,241,231,.16);--red:#d9372e;--red2:#a92620;--glow:#f0645a;--cyan:#f4d65a;--redink:#f0645a;--green:#4cbf6c;--disp:"Kalam","Comic Sans MS",cursive;--sh:none}
+html[data-skin=chalk] .bgart{background:radial-gradient(ellipse 60% 40% at 25% 18%,rgba(255,255,255,.07),transparent 70%),radial-gradient(ellipse 50% 35% at 80% 75%,rgba(255,255,255,.05),transparent 70%),linear-gradient(#1d2924,#18221e)}
+html[data-skin=chalk] :is(h1,h2,h3,.pbig,.gbar h1,.ban>span:first-child,.ng button,.mode b,.brand,.btn.big){font-weight:700;font-stretch:normal;font-style:normal;letter-spacing:0;text-transform:none}
+html[data-skin=chalk] :is(.chip,.btn,.seg button,nav button)[aria-pressed=true],html[data-skin=chalk] :is(.btn,nav button[aria-current=page],.mode[aria-pressed=true]){box-shadow:none}
+html[data-skin=chalk] .pcol{background:transparent;color:var(--mute)}
+html[data-skin=chalk] .panel{box-shadow:inset 0 0 0 2px var(--line);border-radius:14px}
+html[data-skin=chalk] .pcol.on{background:rgba(243,241,231,.07);color:var(--ink);box-shadow:inset 0 -5px 0 var(--red)}
+html[data-skin=chalk] .pcol.on .av{background:var(--ink);color:var(--bg)}
+html[data-skin=chalk] .pbig{font-size:clamp(60px,18vw,92px);line-height:.95}
+html[data-skin=chalk] .ban>span:first-child{color:var(--cyan);text-shadow:none}
+html[data-skin=chalk] .ibar{background:#26342e;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+html[data-skin=chalk] .ibar :is(.sw,.bk,.sl){border-color:var(--line);color:var(--ink)}
+html[data-skin=chalk] .ibar :is(.bk,.tot){background:rgba(243,241,231,.1);color:var(--ink)}
+html[data-skin=chalk] .ibar .tot.ok{background:var(--green);color:#0d2416}
+html[data-skin=chalk] .ng{background:var(--line)}
+html[data-skin=chalk] .ng button{background:#1d2924}
+html[data-skin=chalk] claude-header{background:rgba(24,34,30,.92);border-bottom-color:var(--line)}
+/* Areena: TV stage, white scoreboard cards, crimson highlight */
+html[data-skin=arena]{--bg:#12060a;--panel:#26101a;--panel2:#341622;--ink:#fff5f6;--mute:#c9a9b0;--line:rgba(255,255,255,.12);--red:#e4132e;--red2:#9e0b1f;--glow:#ff4a5d;--cyan:#f5c542;--redink:#ff6b7b;--green:#2fcf7f;--disp:"Anton","Archivo",sans-serif;--sh:none}
+html[data-skin=arena] .bgart{background:linear-gradient(0deg,rgba(18,6,10,.96) 30%,rgba(18,6,10,.6) 65%,rgba(120,8,24,.35)),url(bg.jpg) 70% top/cover no-repeat #12060a}
+html[data-skin=arena] :is(h1,h2,h3,.pbig,.gbar h1,.ban>span:first-child,.ng button,.mode b,.brand,.btn.big){font-weight:400;font-stretch:normal;font-style:normal;letter-spacing:.5px}
+html[data-skin=arena] :is(.chip,.btn,.seg button,nav button)[aria-pressed=true],html[data-skin=arena] :is(.btn:not(.alt),nav button[aria-current=page],.mode[aria-pressed=true]){box-shadow:0 6px 18px rgba(228,19,46,.35)}
+html[data-skin=arena] .panel{border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+html[data-skin=arena] .pcol{background:#fff;color:#7a5d64}
+html[data-skin=arena] .pcol+.pcol{border-left:1px solid #ecdde0}
+html[data-skin=arena] .pcol .pbig,html[data-skin=arena] .pcol dd{color:#1d0b10}
+html[data-skin=arena] .pcol .av{background:#f1e4e7;color:#9e0b1f}
+html[data-skin=arena] .pcol .lg{background:#1d0b10}
+html[data-skin=arena] .pcol.on{background:linear-gradient(180deg,#f0192f,#b50c22);color:#fff}
+html[data-skin=arena] .pcol.on :is(.pbig,dd){color:#fff}
+html[data-skin=arena] .pcol.on .av{background:#fff;color:#b50c22}
+html[data-skin=arena] .pbig{line-height:1;font-size:clamp(56px,17vw,88px)}
+html[data-skin=arena] .ban>span:first-child{color:#fff;text-shadow:0 0 16px rgba(228,19,46,.7)}
+html[data-skin=arena] .ibar{border-radius:6px;background:#fff;color:#1d0b10}
+html[data-skin=arena] .ibar :is(.bk,.tot){background:#f3e6e9;color:#1d0b10}
+html[data-skin=arena] .ibar :is(.sw,.bk,.sl){border-color:#ecdde0}
+html[data-skin=arena] .ibar .tot{border-radius:4px}
+html[data-skin=arena] .seg,html[data-skin=arena] .seg button{border-radius:6px}
+html[data-skin=arena] .ng button{background:rgba(18,6,10,.82)}
+html[data-skin=arena] claude-header{background:rgba(18,6,10,.9);border-bottom-color:rgba(228,19,46,.45)}
+/* Päivä: daylight, white ground, board green with red highlights */
+html[data-skin=day]{color-scheme:light;--bg:#ffffff;--panel:#eff2ee;--panel2:#e2e8e1;--ink:#0f1a14;--mute:#56645b;--line:#d3dbd2;--red:#0b8343;--red2:#086536;--glow:#12a556;--cyan:#d61f2a;--redink:#c81d27;--green:#0b8343;--disp:"Barlow Condensed","Archivo",sans-serif;--sh:0 1px 0 #d3dbd2}
+html[data-skin=day] .bgart{background:radial-gradient(circle at 105% -5%,transparent 0 120px,rgba(11,131,67,.08) 120px 160px,transparent 160px 200px,rgba(214,31,42,.07) 200px 240px,transparent 240px),#fff}
+html[data-skin=day] :is(h1,h2,h3,.pbig,.gbar h1,.ban>span:first-child,.ng button,.mode b,.brand,.btn.big){font-weight:800;font-stretch:normal;font-style:normal;letter-spacing:0}
+html[data-skin=day] :is(.chip,.btn,.seg button,nav button)[aria-pressed=true],html[data-skin=day] :is(.btn,nav button[aria-current=page],.mode[aria-pressed=true]){box-shadow:none}
+html[data-skin=day] :is(.pc:not(.on),.mode,.chip,.tabs,.card,.chartc,.btn.alt,input,select,.seg,.ng button,.pcol){backdrop-filter:none}
+html[data-skin=day] claude-header{background:rgba(255,255,255,.94);color:var(--ink);border-bottom-color:var(--line)}
+html[data-skin=day] nav button{color:var(--ink)}html[data-skin=day] nav button[aria-current=page]{color:#fff}
+html[data-skin=day] .sub{color:var(--mute)}
+html[data-skin=day] .panel{box-shadow:0 0 0 1px var(--line),0 8px 20px rgba(15,26,20,.08)}
+html[data-skin=day] .pcol{background:#fff}
+html[data-skin=day] .pcol+.pcol{border-left:1px solid var(--line)}
+html[data-skin=day] .pcol .av{background:var(--panel2);color:var(--ink)}
+html[data-skin=day] .pcol .lg{background:var(--ink)}
+html[data-skin=day] .pcol.on{background:var(--red);color:#e6f4ec}
+html[data-skin=day] .pcol.on .av{background:#fff;color:var(--red)}
+html[data-skin=day] .pbig{line-height:.9}
+html[data-skin=day] .ban>span:first-child{color:var(--red);text-shadow:none}
+html[data-skin=day] .ibar{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-skin=day] .ibar :is(.sw,.bk,.sl){border-color:var(--line)}
+html[data-skin=day] .ibar :is(.bk,.tot){background:var(--panel2)}
+html[data-skin=day] .ibar .tot.ok{color:#fff}
+html[data-skin=day] .ng button{background:#fff}
+html[data-skin=day] .ng button:hover{background:var(--panel)}
+html[data-skin=day] .mrow button[data-v="2"][aria-pressed=true]{border-bottom-color:var(--green);color:var(--green)}
+html[data-skin=day] .mrow button[data-v="3"][aria-pressed=true]{border-bottom-color:var(--cyan);color:var(--cyan)}
+html[data-skin=day] .card{box-shadow:inset 0 0 0 1px var(--line)}
+html[data-skin=day] .dname.win{text-shadow:none}
+html[data-skin=day] .modal .box{box-shadow:0 24px 60px rgba(15,26,20,.18)}
+html[data-skin=day] .dtb{background:var(--panel2)}
+.card .btn.alt{background:var(--panel2)}
+.skins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skin{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--panel);text-align:left;font-weight:700;border:2px solid transparent;min-height:56px}
+.skin[aria-pressed=true]{border-color:var(--red)}
+.skin i{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 </style>
 </head>
 <body>
@@ -317,7 +395,7 @@ const lab=d=>!d.m||!d.n?'Ohi':d.n===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===
 
 /* ---------- state ---------- */
 const LS='darts.v1',LSL='darts.live';
-let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,dt:'fav',dr:10,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
+let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,skin:'blue',dt:'fav',dr:10,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
 let UNDO=[],DB=null,UID=null,TTS=null,botT=null,errT=null;
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');if(d.players)S.players=d.players;if(d.games)S.games=d.games;if(d.cfg){Object.assign(S.cfg,d.cfg);if(d.cfg.ln==null){S.cfg.fmt='ft';S.cfg.ln=d.cfg.legs||1;S.cfg.sn=0}}const l=JSON.parse(localStorage.getItem(LSL)||'null');if(l&&!l.over)S.live=l}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:S.players,games:S.games,cfg:S.cfg}))}catch(e){}}
@@ -630,7 +708,11 @@ async function initDb(){try{
 }catch(e){}}
 
 /* ---------- views ---------- */
-function render(){
+const SKINS=[['blue','Sininen','linear-gradient(135deg,#070a12 50%,#2f6bff 50%)'],['chalk','Liitutaulu','linear-gradient(135deg,#1d2924 50%,#d9372e 50%)'],['arena','Areena','linear-gradient(135deg,#fff 50%,#e4132e 50%)'],['day','Päivä','linear-gradient(135deg,#fff 50%,#0b8343 50%)']];
+const SKF={chalk:'Kalam:wght@400;700',arena:'Anton',day:'Barlow+Condensed:wght@600;700;800'};
+function applySkin(){const k=S.cfg.skin||'blue',r=document.documentElement;if(k==='blue')delete r.dataset.skin;else r.dataset.skin=k;
+  if(SKF[k]&&!document.getElementById('skf-'+k)){const l=document.createElement('link');l.id='skf-'+k;l.rel='stylesheet';l.href=`https://fonts.googleapis.com/css2?family=${SKF[k]}&display=swap`;document.head.appendChild(l)}}
+function render(){applySkin();
   for(const v of ['play','stats','hist'])$('#nav-'+v).setAttribute('aria-current',(S.view===v||(v==='play'&&S.view==='game'))?'page':'false');
   document.body.classList.toggle('ingame',S.view==='game'&&!!S.live);
   const m=$('#main');m.innerHTML=S.view==='game'&&S.live?vGame():S.view==='stats'?vStats():S.view==='hist'?vHist():vPlay();
@@ -669,7 +751,8 @@ function vPlay(){
   ${c.sel.length>1?`<label class="lbl">Aloittaja</label><div class="row">${chip('draw',1,c.draw,'Arvonta')}${chip('draw',0,!c.draw,'Valittu järjestys')}</div>`:''}
   ${tourCard()}
   <div style="margin-top:24px"><button class="btn big" data-act="go" id="startb">Aloita peli</button></div>
-  <div class="card" style="margin-top:28px"><h3>Selostajan ääni</h3>
+  <div class="card" style="margin-top:28px"><h3>Ulkoasu</h3><div class="skins" style="margin-top:12px">${SKINS.map(([k,n,g])=>`<button class="skin" data-act="skin" data-v="${k}" aria-pressed="${(c.skin||'blue')===k}"><i style="background:${g}"></i>${n}</button>`).join('')}</div></div>
+  <div class="card" style="margin-top:12px"><h3>Selostajan ääni</h3>
   <p class="muted small" style="margin:6px 0 12px">${packN()?`Oma äänipaketti käytössä: ${packN()} ääntä. Paketista puuttuvat huudot tulevat sovelluksen omalta selostajalta.`:'Sovelluksen oma selostaja huutaa pisteet, lopetukset ja jäljellä olevat pisteet. Halutessasi voit korvata äänet omalla paketilla: zip tai mp3/wav-tiedostot nimettynä esim. 0–180, gameon, gameshot, busted, yr_2–yr_170. Oma paketti tallentuu vain tähän laitteeseen.'}</p>
   <div class="row"><label class="btn alt" for="vp" style="display:inline-flex;align-items:center;cursor:pointer">Lataa oma äänipaketti</label><input id="vp" type="file" accept=".zip,.mp3,.wav,audio/mpeg,audio/wav,application/zip" multiple style="position:absolute;width:1px;height:1px;opacity:0">
   <button class="btn alt" data-act="vtest">Testaa ääni</button>${packN()?'<button class="btn alt" data-act="vclear">Poista oma paketti</button>':''}</div></div>
@@ -874,7 +957,7 @@ document.addEventListener('click',async e=>{
     case'hit':{const t=S.live.tgt[S.live.cur];atcDart({n:t,m:1},dartXY({n:t,m:1}));return}
     case'bob':bobHits(+v);return;
     case'dblh':dblHits(+v);return;
-    case'dt':c.dt=v;break;case'dr':c.dr=+v;break;
+    case'dt':c.dt=v;break;case'skin':c.skin=v;break;case'dr':c.dr=+v;break;
     case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
     case'sp':S.statP=v;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
