@@ -224,6 +224,7 @@ body.ingame main{padding:0}
 @media(max-width:380px){.seg button svg{display:none}}
 .ibar{display:flex;align-items:stretch;height:58px;flex:none;background:#eef3ff;color:#0b0f19;border-radius:999px;overflow:hidden}
 .ibar .sw{width:58px;display:grid;place-items:center;flex:none;color:#0b0f19;border-right:1px solid #cfd8ea}
+.ibar .bk{border:0;border-right:1px solid #cfd8ea;background:#dbe3f5;font:700 26px/1 Inter,sans-serif;cursor:pointer;padding:0}.ibar .bk:active{background:#c5d1ec}.ibar .bk:disabled{opacity:.35;cursor:default}
 .ibar .sl{flex:1;display:grid;place-items:center;border-right:1px solid #cfd8ea;font:900 22px/1 var(--disp);font-stretch:75%}
 .ibar .ty{flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 18px;font:900 40px/1 var(--disp);font-stretch:62%}
 .ibar .q{flex:1;display:flex;align-items:center;padding:0 22px;font-weight:800}
@@ -645,7 +646,7 @@ function vGame(){
     <div class="mrow q6">${[26,45,60,100,140,180].map(v=>`<button data-act="q" data-v="${v}">${v}</button>`).join('')}</div>
     <div class="ng g3">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="k" data-v="${v}">${v}</button>`).join('')}<button data-act="k" data-v="del" aria-label="Poista">⌫</button><button data-act="k" data-v="0">0</button><button data-act="undo" aria-label="Kumoa edellinen vuoro">${IC.undo}</button></div>`;
   else{const m=S.mod;
-    ia=`<div class="ibar">${sw}${slots}<span class="tot">${L.mode==='cricket'?L.turn.reduce((a,t)=>a+(CN.includes(t.n)?t.m:0),0)+' m':L.mode==='atc'?L.turn.filter(t=>t.hit).length+' / 3':tsum}</span></div>`;
+    ia=`<div class="ibar"><button class="sw bk" data-act="undo" aria-label="Poista viimeisin tikka" ${UNDO.length?'':'disabled'}>⌫</button>${slots}<span class="tot">${L.mode==='cricket'?L.turn.reduce((a,t)=>a+(CN.includes(t.n)?t.m:0),0)+' m':L.mode==='atc'?L.turn.filter(t=>t.hit).length+' / 3':tsum}</span></div>`;
     if(im==='board')ia+=`<div class="bw">${boardSVG(L.turn,hl)}</div>`+brow(L.mode==='atc'?`<button class="hit" data-act="hit">Osui</button>`:'');
     else{const nums=L.mode==='cricket'?[15,16,17,18,19,20]:ALLN;
       ia+=`<div class="mrow m6">${[[1,'Yksi'],[2,'Tupla'],[3,'Tripla']].map(([k,t])=>`<button data-act="mod" data-v="${k}" aria-pressed="${m===k}">${t}</button>`).join('')}<button data-act="dp" data-v="25" data-m="2"><span>Bull</span><small>50</small></button><button data-act="dp" data-v="25" data-m="1"><span>Ulko</span><small>25</small></button><button class="mi" data-act="miss">Ohi</button></div>
