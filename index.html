@@ -308,7 +308,8 @@ const f0=v=>v==null||!isFinite(v)?'–':Math.round(v).toLocaleString('fi-FI');
 const day=ts=>new Date(ts).toLocaleDateString('fi-FI',{day:'numeric',month:'numeric',year:'2-digit'});
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-const MODES={x01:{n:'X01',d:'301 · 501 · 701, lopetus tuplalla'},cricket:{n:'Cricket',d:'Sulje 15–20 ja bull, kerää pisteitä'},atc:{n:'Around the Clock',d:'Osu 1–20 ja bull järjestyksessä'},bob:{n:"Bob's 27",d:'Tuplaharjoitus D1–D20 ja bull'}};
+const MODES={x01:{n:'X01',d:'301 · 501 · 701, lopetus tuplalla'},cricket:{n:'Cricket',d:'Sulje 15–20 ja bull, kerää pisteitä'},atc:{n:'Around the Clock',d:'Osu 1–20 ja bull järjestyksessä'},bob:{n:"Bob's 27",d:'Tuplaharjoitus D1–D20 ja bull'},dbl:{n:'Tuplaharjoitus',d:'Kohdetuplat, osumat tuplittain'}};
+const FAVD=[20,16,10,8,18,12,4,2,6,14],dN=n=>n===25?'Bull':'D'+n;
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const LVL=['','~40','~50','~60','~75','~90'];
 const val=d=>d.n*d.m;
@@ -316,7 +317,7 @@ const lab=d=>!d.m||!d.n?'Ohi':d.n===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===
 
 /* ---------- state ---------- */
 const LS='darts.v1',LSL='darts.live';
-let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
+let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo',ln:1,sn:0,draw:true,tour:null,dt:'fav',dr:10,input:'sum',voice:true,sel:[]},view:'play',live:null,typed:'',mod:1,statP:null,statM:'x01',metric:'avg'};
 let UNDO=[],DB=null,UID=null,TTS=null,botT=null,errT=null;
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');if(d.players)S.players=d.players;if(d.games)S.games=d.games;if(d.cfg){Object.assign(S.cfg,d.cfg);if(d.cfg.ln==null){S.cfg.fmt='ft';S.cfg.ln=d.cfg.legs||1;S.cfg.sn=0}}const l=JSON.parse(localStorage.getItem(LSL)||'null');if(l&&!l.over)S.live=l}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:S.players,games:S.games,cfg:S.cfg}))}catch(e){}}
@@ -482,6 +483,10 @@ function newGame(fixed){
     st:players.map(()=>({pts:0,darts:0,f9p:0,f9d:0,coA:0,coH:0,hiCo:0,best:0,legs:0,n100:0,n140:0,n180:0,hi:0}))};
   else if(c.mode==='cricket')L={...base,cfg:{},marks:players.map(()=>({20:0,19:0,18:0,17:0,16:0,15:0,25:0})),pts:players.map(()=>0),st:players.map(()=>({marks:0,darts:0}))};
   else if(c.mode==='atc')L={...base,cfg:{},tgt:players.map(()=>1),st:players.map(()=>({darts:0,hits:0,done:false}))};
+  else if(c.mode==='dbl'){const all=[...Array.from({length:20},(_,i)=>i+1),25];
+    const list=c.dt==='order'?all:Array.from({length:c.dr},(_,i)=>c.dt==='fav'?FAVD[i%FAVD.length]:all[rnd(all.length)]);
+    if(c.dt==='fav')for(let i=0;i<list.length;i+=FAVD.length){const sh=shuffle(list.slice(i,i+FAVD.length));list.splice(i,sh.length,...sh)}
+    L={...base,cfg:{dt:c.dt,dr:list.length},list,rnd:players.map(()=>0),st:players.map(()=>({darts:0,hits:0,per:{},done:false}))}}
   else L={...base,cfg:{},score:players.map(()=>27),rnd:players.map(()=>0),out:players.map(()=>false),st:players.map(()=>({score:27,hits:0,rounds:0,done:false}))};
   S.live=L;UNDO=[];S.typed='';S.view='game';audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${players[0].name} to throw first. Game on!`}]);saveLive();render();botCheck();
 }
@@ -555,6 +560,16 @@ function atcDart(d,mk){
   if(L.turn.length===3){L.turn=[];L.cur=nextCur(L)}
   after();
 }
+/* doubles practice: 3 darts per target, record hits */
+function dblHits(h){
+  const L=S.live,p=L.cur,s=L.st[p],n=L.list[L.rnd[p]];push();
+  const e=s.per[n]||(s.per[n]=[0,0]);e[0]+=3;e[1]+=h;s.darts+=3;s.hits+=h;L.rnd[p]++;
+  L.log[p].unshift(`${dN(n)} ${h}/3`);L.log[p].length=Math.min(L.log[p].length,5);
+  if(h===3){bigCall('3/3');crowd(.6)}else if(h)crowd(.15*h);
+  if(L.rnd[p]>=L.list.length)s.done=true;
+  if(L.st.every(x=>x.done)){let w=0;L.st.forEach((x,i)=>{if(x.hits>L.st[w].hits)w=i});L.winner=w;call([{o:[['gameshot']],t:'Well thrown!'}]);return finish()}
+  L.cur=nextCur(L,j=>L.st[j].done);after();
+}
 /* Bob's 27 */
 function bobHits(h){
   const L=S.live,p=L.cur,s=L.st[p],n=L.rnd[p]<20?L.rnd[p]+1:25,v=n===25?50:2*n;push();
@@ -596,7 +611,7 @@ function finish(){
 }
 function metric(g,i,m){const s=g.st[i];if(!s)return null;
   switch(m){case'avg':return s.darts?s.pts/s.darts*3:null;case'f9':return s.f9d?s.f9p/s.f9d*3:null;case'co':return s.coA?s.coH/s.coA*100:null;case'tr':{const t=Object.values(s.tr||{}),a=t.reduce((x,e)=>x+e[0],0);return a>=6?t.reduce((x,e)=>x+e[1],0)/a*100:null}case'dbl':{const t=Object.values(s.dbl||{}),a=t.reduce((x,e)=>x+e[0],0);return a?t.reduce((x,e)=>x+e[1],0)/a*100:null}
-  case'mpr':return s.darts?s.marks/s.darts*3:null;case'atc':return s.done?s.darts:null;case'bob':return s.score;case'bobh':return s.rounds?s.hits/(s.rounds*3)*100:null}}
+  case'mpr':return s.darts?s.marks/s.darts*3:null;case'atc':return s.done?s.darts:null;case'bob':return s.score;case'bobh':return s.rounds?s.hits/(s.rounds*3)*100:null;case'dhit':return s.darts?s.hits/s.darts*100:null}}
 
 /* ---------- db sync ---------- */
 const strip=o=>{const c={...o};delete c.synced;return JSON.parse(JSON.stringify(c))};
@@ -644,6 +659,9 @@ function vPlay(){
   <label class="lbl">Legit</label><div class="row">${(c.fmt==='bo'?[1,3,5,7,9]:[1,2,3,4,5]).map(v=>chip('ln',v,c.ln===v,v)).join('')}</div>
   <label class="lbl">Setit</label><div class="row">${chip('sn',0,!c.sn,'Ei settejä')}${(c.fmt==='bo'?[3,5,7]:[2,3,4]).map(v=>chip('sn',v,c.sn===v,v)).join('')}</div>
   <p class="muted small" style="margin:8px 0 0">${c.sn?`Voittoon ${toWin(c.fmt,c.sn)} settiä, setti voittoon ${toWin(c.fmt,c.ln)} legiä.`:`Voittoon ${toWin(c.fmt,c.ln)} ${toWin(c.fmt,c.ln)===1?'legi':'legiä'}.`}</p>`:''}
+  ${c.mode==='dbl'?`<label class="lbl">Kohteet</label><div class="row">${[['fav','Lopetustuplat'],['rand','Satunnaiset'],['order','D1–D20 ja bull']].map(([v,t])=>chip('dt',v,c.dt===v,t)).join('')}</div>
+  ${c.dt!=='order'?`<label class="lbl">Kierroksia</label><div class="row">${[10,20,30].map(v=>chip('dr',v,c.dr===v,v)).join('')}</div>`:''}
+  <p class="muted small" style="margin:8px 0 0">${c.dt==='fav'?'Yleisimmät lopetustuplat (D20, D16, D10, D8, D18, D12, D4, D2, D6, D14) satunnaisessa järjestyksessä.':c.dt==='rand'?'Satunnainen tupla tai bull joka kierroksella.':'Kaikki tuplat järjestyksessä ja lopuksi bull, 21 kierrosta.'} Joka kierroksella heität kolme tikkaa kohteeseen ja merkitset osumat.</p>`:''}
   <label class="lbl">Pelaajat <span class="muted small">(napauta valitaksesi, järjestys = heittovuoro)</span></label>
   <div class="row">${plist.map(p=>{const i=c.sel.indexOf(p.id);return chip('sel',p.id,i>=0,`<span class="pl">${i>=0?`<i>${i+1}</i>`:''}${esc(p.name)}</span>`)}).join('')||'<span class="muted">Lisää ensimmäinen pelaaja alla.</span>'}</div>
   <form class="row" id="addf" style="margin-top:10px"><input id="np" placeholder="Uuden pelaajan nimi" maxlength="24" autocomplete="off" style="flex:1 1 180px"><button class="btn alt" type="submit">Lisää</button></form>
@@ -669,7 +687,7 @@ grid:'<svg viewBox="0 0 24 24"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 
 board:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>'};
 const ALLN=Array.from({length:20},(_,i)=>i+1);
 const INP={sum:['Summa',IC.keys],pad:['Tikat',IC.grid],board:['Taulu',IC.board]};
-function inMode(L){const c=S.cfg.input;if(L.mode==='bob')return'bob';if(L.mode!=='x01'&&c==='sum')return'pad';if(c==='sum'&&L.turn.length)return'pad';return c}
+function inMode(L){const c=S.cfg.input;if(L.mode==='bob')return'bob';if(L.mode==='dbl')return'dbl';if(L.mode!=='x01'&&c==='sum')return'pad';if(c==='sum'&&L.turn.length)return'pad';return c}
 function vGame(){
   const L=S.live,c=S.cfg,p=L.cur,ps=L.players,bot=!!ps[p].bot&&!L.over,im=inMode(L);
   const tsum=L.turn.reduce((a,t)=>a+val(t),0);
@@ -685,6 +703,7 @@ function vGame(){
       rows=[['3-tikan ka',f1(s.darts?s.pts/s.darts*3:null)],['Viimeisin',L.log[i][0]||'–'],['Tikkoja',L.ld[i]]]}
     else if(L.mode==='cricket'){big=L.pts[i];rows=[['MPR',f1(metric({st:L.st},i,'mpr'))],['Viimeisin',L.log[i][0]||'–']]}
     else if(L.mode==='atc'){big=tl(L.tgt[i]);rows=[['Tikkoja',L.st[i].darts],['Osuma-%',f0(L.st[i].darts?L.st[i].hits/L.st[i].darts*100:null)]]}
+    else if(L.mode==='dbl'){const st=L.st[i];big=st.darts?f0(st.hits/st.darts*100)+'%':'–';rows=[['Kohde',st.done?'valmis':dN(L.list[L.rnd[i]])],['Osumat',`${st.hits}/${st.darts}`],['Kierros',`${Math.min(L.rnd[i]+1,L.list.length)}/${L.list.length}`],['Viimeisin',L.log[i][0]||'–']]}
     else{big=L.score[i];rows=[['Kohde',L.out[i]?(L.score[i]>0?'valmis':'putosi'):tn(i)],['Viimeisin',L.log[i][0]||'–']]}
     return`<div class="pcol ${i===p&&!L.over?'on':''}"><div class="pn"><span class="av">${esc((q.name[0]||'?').toUpperCase())}</span><span class="nm">${esc(q.name)}</span></div>
      <div class="pb"><span class="pbig">${big}</span>${badge}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`};
@@ -696,6 +715,7 @@ function vGame(){
   if(L.mode==='x01'){const r=L.rem[p]-tsum,rt=route(r,3-L.turn.length,L.cfg.out);if(rt){hl=rt[0];hint=rt.map((t,k)=>`<b class="${k===rt.length-1?'d':''}">${lab(t)}</b>`).join('')}}
   else if(L.mode==='atc'){hl={n:L.tgt[p],m:1};hint=`<b class="d">${tl(L.tgt[p])}</b>`}
   else if(L.mode==='bob')hint=`<b class="d">${tn(p)}</b>`;
+  else if(L.mode==='dbl')hint=`<b class="d">${dN(L.list[L.rnd[p]])}</b>`;
   gl+=L.over?'':`<div class="ban"><span>${bot?esc(ps[p].name)+' heittää':'Vuorossa '+esc(ps[p].name)}</span><span class="rt">${hint}</span></div>`;
   let ia='';
   const slots=`${[0,1,2].map(i=>{const t=L.turn[i];return`<span class="sl ${t?'f':''}">${t?lab(t):''}</span>`}).join('')}`;
@@ -703,6 +723,7 @@ function vGame(){
   const brow=x=>`<div class="brow"><button data-act="undo" aria-label="Kumoa">${IC.undo}</button><button class="mi" data-act="miss">Ohi</button>${x||''}</div>`;
   if(L.over)ia=vOver();
   else if(bot)ia=`<div class="ibar"><span class="sw">${IC.board}</span>${slots}<span class="tot">${tsum}</span></div><div class="bw">${boardSVG(L.turn,null)}</div>`;
+  else if(im==='dbl'){const n=L.list[L.rnd[p]];ia=`<div class="ibar"><span class="q">Montako osumaa ${dN(n)}?</span><span class="tot">${L.rnd[p]+1}/${L.list.length}</span></div><div class="ng g2">${[0,1,2,3].map(h=>`<button data-act="dblh" data-v="${h}">${h}<small>${h===0?'ei osumaa':h+'/3'}</small></button>`).join('')}</div>`}
   else if(im==='bob'){const v=L.rnd[p]<20?2*(L.rnd[p]+1):50;ia=`<div class="ibar"><span class="q">Montako osumaa ${tn(p)}?</span></div><div class="ng g2">${[0,1,2,3].map(h=>`<button data-act="bob" data-v="${h}">${h}<small>${h?'+'+h*v:'−'+v}</small></button>`).join('')}</div>`}
   else if(im==='sum')ia=`<div class="ibar">${sw}<span class="ty" id="typed">${S.typed||'0'}</span><button class="tot ok" data-act="k" data-v="ok">OK</button></div>
     <div class="mrow q6">${[26,45,60,100,140,180].map(v=>`<button data-act="q" data-v="${v}">${v}</button>`).join('')}</div>
@@ -714,13 +735,13 @@ function vGame(){
       ia+=`<div class="mrow m6">${[[1,'Yksi'],[2,'Tupla'],[3,'Tripla']].map(([k,t])=>`<button data-act="mod" data-v="${k}" aria-pressed="${m===k}">${t}</button>`).join('')}<button data-act="dp" data-v="25" data-m="2"><span>Bull</span><small>50</small></button><button data-act="dp" data-v="25" data-m="1"><span>Ulko</span><small>25</small></button><button class="mi" data-act="miss">Ohi</button></div>
       <div class="ng ${nums.length<10?'g3 big':'g5'}">${nums.map(n=>`<button data-act="dp" data-v="${n}" class="${hl&&hl.n===n?'hl':''}">${m===2?'<i>D</i>':m===3?'<i>T</i>':''}${n}</button>`).join('')}</div>`+(L.mode==='atc'?`<div class="brow"><button class="hit" data-act="hit">Osui ${tl(L.tgt[p])}</button></div>`:'')}
   }
-  if(!L.over&&!bot&&im!=='bob'){const o=L.mode==='x01'?['sum','pad','board']:['pad','board'];ia=`<div class="seg" role="group" aria-label="Syöttötapa">${o.map(k=>`<button data-act="input" data-v="${k}" aria-pressed="${im===k}">${INP[k][1]}${INP[k][0]}</button>`).join('')}</div>`+ia}
+  if(!L.over&&!bot&&im!=='bob'&&im!=='dbl'){const o=L.mode==='x01'?['sum','pad','board']:['pad','board'];ia=`<div class="seg" role="group" aria-label="Syöttötapa">${o.map(k=>`<button data-act="input" data-v="${k}" aria-pressed="${im===k}">${INP[k][1]}${INP[k][0]}</button>`).join('')}</div>`+ia}
   return`<div class="gv">${top}<div class="gl">${gl}</div><div class="ia">${ia}</div></div>`;
 }
 function vOver(){
   const L=S.live,w=L.players[L.winner];
   const cols=L.mode==='x01'?[...(L.cfg.sets?[['Setit',i=>L.sets[i]]]:[]),...(L.cfg.legs>1||L.cfg.sets?[['Legit',i=>L.st[i].legs]]:[]),['Ka',i=>f1(metric(L,i,'avg'))],['First 9',i=>f1(metric(L,i,'f9'))],['CO %',i=>f0(metric(L,i,'co'))],['Paras leg',i=>L.st[i].best||'–'],['180',i=>L.st[i].n180]]
-   :L.mode==='cricket'?[['MPR',i=>f1(metric(L,i,'mpr'))],['Pisteet',i=>L.pts[i]]]:L.mode==='atc'?[['Tikkoja',i=>L.st[i].darts],['Osuma %',i=>f0(L.st[i].hits/Math.max(1,L.st[i].darts)*100)]]:[['Pisteet',i=>L.st[i].score],['Osuma %',i=>f0(metric(L,i,'bobh'))]];
+   :L.mode==='cricket'?[['MPR',i=>f1(metric(L,i,'mpr'))],['Pisteet',i=>L.pts[i]]]:L.mode==='atc'?[['Tikkoja',i=>L.st[i].darts],['Osuma %',i=>f0(L.st[i].hits/Math.max(1,L.st[i].darts)*100)]]:L.mode==='dbl'?[['Osumat',i=>`${L.st[i].hits}/${L.st[i].darts}`],['Osuma %',i=>f0(metric(L,i,'dhit'))]]:[['Pisteet',i=>L.st[i].score],['Osuma %',i=>f0(metric(L,i,'bobh'))]];
   return`<div class="over"><p class="small sub" style="margin:0">Peli päättyi</p><h2>${L.players.length>1?esc(w?.name||'')+' voitti':'Hyvin heitetty!'}</h2>
   <table><thead><tr><th>Pelaaja</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.players.map((q,i)=>`<tr><td>${esc(q.name)}</td>${cols.map(c=>`<td>${c[1](i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
   ${tourBtns(L)}<div class="row"><button class="btn ${L.tm&&S.cfg.tour?'alt':''}" data-act="again">Uusintapeli</button><button class="btn alt" data-act="tostats">Katso kehitys</button></div></div>`;
@@ -730,7 +751,7 @@ function tourBtns(L){const t=S.cfg.tour;if(!L.tm||!t)return'';const r=tourCur(t)
   const ws=r.map(x=>x.w);if(ws.length===1)return`<p style="font-size:20px;margin:0 0 12px">🏆 <b>${esc(pName(ws[0]))}</b> voitti turnauksen!</p>`;
   return`<div class="row" style="margin-bottom:10px"><button class="btn" data-act="tround">Arvo seuraava kierros</button></div>`
 }
-const MET={x01:[['avg','3-tikan keskiarvo',1],['f9','First 9 -keskiarvo',1],['co','Checkout %',1],['tr','Triplaosuma %',1]],cricket:[['mpr','Marks per round (MPR)',1]],atc:[['atc','Tikkoja kierrokseen',-1]],bob:[['bob',"Bob's 27 -tulos",1],['bobh','Tuplaosuma %',1]]};
+const MET={x01:[['avg','3-tikan keskiarvo',1],['f9','First 9 -keskiarvo',1],['co','Checkout %',1],['tr','Triplaosuma %',1]],cricket:[['mpr','Marks per round (MPR)',1]],atc:[['atc','Tikkoja kierrokseen',-1]],bob:[['bob',"Bob's 27 -tulos",1],['bobh','Tuplaosuma %',1]],dbl:[['dhit','Tuplaosuma %',1]]};
 function series(pid,mode,m){const out=[];for(const g of [...S.games].sort((a,b)=>a.ts-b.ts)){if(g.mode!==mode)continue;const i=g.players.findIndex(p=>p.id===pid);if(i<0)continue;const v=metric(g,i,m);if(v!=null)out.push({ts:g.ts,v,g,i})}return out}
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 function cmp(vals){const k=Math.min(10,Math.floor(vals.length/2));if(k<1)return null;const r=mean(vals.slice(-k)),p=mean(vals.slice(-2*k,-k));return{r,p,d:r-p,k}}
@@ -740,7 +761,7 @@ function vStats(){
   if(!humans.some(h=>h.id===S.statP))S.statP=humans[0].id;
   const pid=S.statP,mode=S.statM,mets=MET[mode];if(!mets.some(x=>x[0]===S.metric))S.metric=mets[0][0];
   const mm=mets.find(x=>x[0]===S.metric),sr=series(pid,mode,S.metric),vals=sr.map(x=>x.v),c=cmp(vals),better=c&&c.d*mm[2]>0;
-  const unit=S.metric==='co'||S.metric==='tr'||S.metric==='bobh'?' %-yksikköä':S.metric==='atc'?' tikkaa':S.metric==='bob'?' pistettä':S.metric==='mpr'?'':' pistettä';
+  const unit=S.metric==='co'||S.metric==='tr'||S.metric==='bobh'||S.metric==='dhit'?' %-yksikköä':S.metric==='atc'?' tikkaa':S.metric==='bob'?' pistettä':S.metric==='mpr'?'':' pistettä';
   const title=!sr.length?`Ei vielä ${MODES[mode].n}-pelejä`:!c?`${mm[1]}: ${f1(vals[vals.length-1])}`:Math.abs(c.d)<.05?`${mm[1]} on pysynyt ennallaan`:`${mm[1]} on ${better?'parantunut':'heikentynyt'} ${f1(Math.abs(c.d))}${unit}`;
   const all=S.games.filter(g=>g.mode===mode).map(g=>({g,i:g.players.findIndex(p=>p.id===pid)})).filter(x=>x.i>=0);
   const kp=mets.map(([k,l,dir])=>{const v=series(pid,mode,k).map(x=>x.v),cc=cmp(v);const cls=!cc||Math.abs(cc.d)<.05?'flat':cc.d*dir>0?'up':'down';
@@ -754,6 +775,7 @@ function vStats(){
       `<span>180-heitot yhteensä</span><b>${sum('n180')}</b>`,`<span>140+ / 100+</span><b>${sum('n140')} / ${sum('n100')}</b>`]}
   else if(mode==='cricket')rec=[R('Paras MPR',best(x=>metric(x.g,x.i,'mpr')))];
   else if(mode==='atc')rec=[R('Nopein kierros (tikkaa)',best(x=>metric(x.g,x.i,'atc'),true),f0)];
+  else if(mode==='dbl'){const sum=k=>all.reduce((a,x)=>a+(x.g.st[x.i][k]||0),0);rec=[R('Paras osuma %',best(x=>metric(x.g,x.i,'dhit')),f0),`<span>Tuplia osuttu yhteensä</span><b>${sum('hits')} / ${sum('darts')}</b>`]}
   else rec=[R("Paras Bob's 27",best(x=>x.g.st[x.i].score),f0),R('Paras tuplaosuma %',best(x=>metric(x.g,x.i,'bobh')),f0)];
   rec.push(`<span>Pelejä</span><b>${all.length}</b>`);if(multi)rec.push(`<span>Voitot moninpeleissä</span><b>${wins} / ${multi}</b>`);
   // weeks
@@ -765,11 +787,17 @@ function vStats(){
    <div class="row" style="margin-bottom:18px">${Object.keys(MODES).map(k=>chip('sm',k,k===mode,MODES[k].n)).join('')}</div>
    <h2>${esc(title)}</h2>${c?`<p class="sub" style="margin:8px 0 0">Viimeiset ${c.k} peliä verrattuna niitä edeltäviin ${c.k}:een.</p>`:''}
    <div class="kpis">${kp}</div></div></div>
-   <div class="wrap"><div class="chartc"><div class="row" style="justify-content:space-between"><h3>${esc(mm[1])} peli peliltä</h3><div class="row">${mets.length>1?mets.map(([k,l])=>chip('met',k,k===S.metric,({avg:'Keskiarvo',f9:'First 9',co:'Checkout %',tr:'Tripla %',bob:'Tulos',bobh:'Osuma %'})[k]||l)).join(''):''}</div></div>
+   <div class="wrap"><div class="chartc"><div class="row" style="justify-content:space-between"><h3>${esc(mm[1])} peli peliltä</h3><div class="row">${mets.length>1?mets.map(([k,l])=>chip('met',k,k===S.metric,({avg:'Keskiarvo',f9:'First 9',co:'Checkout %',tr:'Tripla %',bob:'Tulos',bobh:'Osuma %',dhit:'Osuma %'})[k]||l)).join(''):''}</div></div>
    <p class="muted small" style="margin:4px 0 0">Pisteet ovat yksittäisiä pelejä, viiva on viiden pelin liukuva keskiarvo.</p><svg id="chart" aria-label="Kehityskuvaaja"></svg></div>
    <div class="grid2"><div class="card"><h3>Ennätykset</h3><div class="rec" style="margin-top:12px">${rec.join('')}</div></div>
-   <div class="card"><h3>Harjoittelu viikoittain</h3><p class="muted small" style="margin:4px 0 0">Pelejä viikossa, viimeiset 12 viikkoa. Tasaisuus näkyy tuloksissa.</p><div class="weeks">${wk.map(v=>`<div class="${v?'':'z'}" style="height:${v/wm*100}%" title="${v} peliä"></div>`).join('')}</div><div class="wl"><span>12 vk sitten</span><span>tämä viikko</span></div></div></div></div>${mode==='x01'?dtCard(all):''}`;
+   <div class="card"><h3>Harjoittelu viikoittain</h3><p class="muted small" style="margin:4px 0 0">Pelejä viikossa, viimeiset 12 viikkoa. Tasaisuus näkyy tuloksissa.</p><div class="weeks">${wk.map(v=>`<div class="${v?'':'z'}" style="height:${v/wm*100}%" title="${v} peliä"></div>`).join('')}</div><div class="wl"><span>12 vk sitten</span><span>tämä viikko</span></div></div></div></div>${mode==='x01'?dtCard(all):mode==='dbl'?dblCard(all):''}`;
 }
+function dBars(m,pre,min,num){const r=Object.entries(m).filter(([,e])=>e[0]>=min).sort(num?(a,b)=>a[0]-b[0]:(a,b)=>b[1][0]-a[1][0]||a[1][1]/a[1][0]-b[1][1]/b[1][0]);
+  return r.length?r.map(([n,e])=>{const pc=e[1]/e[0]*100;return`<div class="dtr"><b>${n==25?'Bull':pre+n}</b><span class="dtb"><i style="width:${pc.toFixed(1)}%"></i></span><span>${f0(pc)} %</span><span class="muted small">${e[1]}/${e[0]}</span></div>`}).join(''):'<p class="muted small">Ei vielä tarpeeksi heittoja.</p>'}
+function dblCard(all){const m={};for(const x of all){const o=x.g.st[x.i].per||{};for(const n in o){const e=m[n]||(m[n]=[0,0]);e[0]+=o[n][0];e[1]+=o[n][1]}}
+  const r=Object.entries(m).filter(([,e])=>e[0]>=6).map(([n,e])=>[n,e[1]/e[0]]).sort((a,b)=>b[1]-a[1]);
+  return`<div class="wrap"><div class="card" style="margin-top:18px"><h3>Osumat tuplittain</h3><p class="muted small" style="margin:4px 0 14px">Kaikki tuplaharjoitukset yhteensä.${r.length>=2?` Paras tupla on <b>${dN(+r[0][0])}</b> (${f0(r[0][1]*100)} %), heikoin <b>${dN(+r[r.length-1][0])}</b> (${f0(r[r.length-1][1]*100)} %).`:''}</p>
+  <div style="max-width:560px">${dBars(m,'D',1,true)}</div></div></div>`}
 function dtCard(all){
   const agg=k=>{const m={};for(const x of all){const o=x.g.st[x.i][k]||{};for(const n in o){const e=m[n]||(m[n]=[0,0]);e[0]+=o[n][0];e[1]+=o[n][1]}}return m};
   const D=agg('dbl'),T=agg('tr'),tot=m=>Object.values(m).reduce((a,e)=>[a[0]+e[0],a[1]+e[1]],[0,0]);
@@ -800,7 +828,7 @@ function drawChart(){
 function vHist(){
   const gs=S.games;
   return`<div class="wrap" style="padding-top:24px"><h2>Pelihistoria</h2><p class="muted">${gs.length} peliä tallennettu ${DB?'tiliisi, ja ne näkyvät kaikilla laitteillasi':'tähän selaimeen'}.</p>
-  <ul class="hist">${gs.map(g=>{const i=g.players.findIndex(p=>p.id===g.winner);const k=g.mode==='x01'?'avg':g.mode==='cricket'?'mpr':g.mode==='atc'?'atc':'bob';
+  <ul class="hist">${gs.map(g=>{const i=g.players.findIndex(p=>p.id===g.winner);const k=g.mode==='x01'?'avg':g.mode==='cricket'?'mpr':g.mode==='atc'?'atc':g.mode==='dbl'?'dhit':'bob';
    return`<li><div><b>${esc(MODES[g.mode]?.n||g.mode)}${g.mode==='x01'?' '+g.cfg.start:''}</b> · <span class="muted">${day(g.ts)}</span><br><span class="small">${g.players.map((p,j)=>`${esc(p.name)} ${k==='avg'||k==='mpr'?f1(metric(g,j,k)):f0(metric(g,j,k))}`).join(' · ')}${g.players.length>1&&i>=0?` · voittaja ${esc(g.players[i].name)}`:''}</span></div><button class="x" data-act="del" data-v="${esc(g.id)}">Poista</button></li>`}).join('')||'<li><span class="muted">Ei vielä pelejä.</span></li>'}</ul>
   <div class="card" style="margin-top:24px"><h3>Varmuuskopio</h3><p class="muted small">Kopioi kaikki tiedot tekstinä talteen tai liitä aiemmin kopioitu varmuuskopio ja tuo se.</p>
   <div class="row"><button class="btn alt" data-act="copy">Kopioi tiedot</button><button class="btn alt" data-act="import">Tuo liitetty</button></div><textarea id="imp" placeholder="Liitä varmuuskopio tähän" style="margin-top:10px"></textarea></div></div>`;
@@ -813,7 +841,7 @@ function typeKey(v){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');
   const bd=e.target.closest('#bd');
-  if(!b&&bd&&S.view==='game'&&S.live&&!S.live.over&&!S.live.players[S.live.cur].bot&&S.live.mode!=='bob'){
+  if(!b&&bd&&S.view==='game'&&S.live&&!S.live.over&&!S.live.players[S.live.cur].bot&&S.live.mode!=='bob'&&S.live.mode!=='dbl'){
     const r=bd.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*420-210,y=(e.clientY-r.top)/r.height*420-210,d=hitAt(x,y),mk={x:+x.toFixed(1),y:+y.toFixed(1)};
     ({x01:x01Dart,cricket:crDart,atc:atcDart})[S.live.mode](d,mk);return}
   if(!b)return;const a=b.dataset.act,v=b.dataset.v,c=S.cfg;
@@ -845,6 +873,8 @@ document.addEventListener('click',async e=>{
     case'miss':({x01:x01Dart,cricket:crDart,atc:atcDart})[S.live.mode]({n:0,m:0});return;
     case'hit':{const t=S.live.tgt[S.live.cur];atcDart({n:t,m:1},dartXY({n:t,m:1}));return}
     case'bob':bobHits(+v);return;
+    case'dblh':dblHits(+v);return;
+    case'dt':c.dt=v;break;case'dr':c.dr=+v;break;
     case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
     case'sp':S.statP=v;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
@@ -863,6 +893,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
   if(inMode(L)==='sum'){if(/^\d$/.test(e.key))typeKey(e.key);else if(e.key==='Backspace')typeKey('del');else if(e.key==='Enter'){e.preventDefault();typeKey('ok')}}
   else if(L.mode==='bob'&&/^[0-3]$/.test(e.key))bobHits(+e.key);
+  else if(L.mode==='dbl'&&/^[0-3]$/.test(e.key))dblHits(+e.key);
   else if(/^[dt]$/i.test(e.key)&&$('.mods')){const v=e.key.toLowerCase()==='d'?2:3;S.mod=S.mod===v?1:v;render()}
 });
 
