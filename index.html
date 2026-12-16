@@ -59,7 +59,7 @@ label.lbl{display:block;font-weight:800;margin:22px 0 10px;font-size:15px}
 .mode span{font-size:14px;color:var(--mute)}
 .mode[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 8px 20px rgba(47,107,255,.25)}
 .mode[aria-pressed=true] span{color:rgba(255,255,255,.85)}
-.pl{display:inline-flex;align-items:center;gap:8px}.rmbar{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 0 8px;flex-wrap:wrap}.rmbar b{color:var(--ink);letter-spacing:2px}.rmbar .ok{color:var(--green)}.rmbar .wait{color:var(--cyan)}.rjoin{margin:14px 0 0}.rmwait{display:grid;justify-items:center;gap:4px;text-align:center;padding:14px;margin:0 0 10px;border:1px dashed var(--cyan);border-radius:10px;color:var(--mute);font-size:13px}.rmwait b{font:400 44px/1 var(--disp);letter-spacing:8px;color:var(--cyan)}.rwait{margin-top:40px;text-align:center}.rwait .btn{margin-top:14px}.lblr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.lblr .lnk{white-space:nowrap;flex:none}.lblr .lbl{flex:1;min-width:0}.chip.pdel{border:1px dashed var(--redink,var(--red))}.chip.pdel i{font-style:normal;color:var(--redink,var(--red));font-weight:800}
+.pl{display:inline-flex;align-items:center;gap:8px}.rmbar{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 0 8px;flex-wrap:wrap}.rmbar b{color:var(--ink);letter-spacing:2px}.rmbar .ok{color:var(--green)}.rmbar .wait{color:var(--cyan)}.rjoin{margin:14px 0 0}.rmrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin:0 0 8px}.rmrow .rtcb{margin:6px 0 0}.rmrow .rmbar{margin:0;justify-content:flex-start}#vslot{height:66px;width:0}#vids.slot{position:absolute;flex-direction:row;align-items:flex-start}#vids.slot .vt{width:86px}#vids.slot .vt.big,#vids .vt.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,640px);z-index:40}#vids.cam .vt.big{position:relative;left:auto;top:auto;transform:none}#vids .vf{position:absolute;top:6px;right:6px;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;min-height:0}#vids .vt:not(.big) .vf{display:none}.rtcb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.rtcb .chip{min-height:34px;padding:4px 12px;font-size:13px}.rwait .rtcb{justify-content:center;margin-top:12px}#vids{position:fixed;top:64px;right:8px;z-index:30;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}#vids.empty{display:none}#vids .vt{position:relative;width:132px;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 6px 20px rgba(0,0,0,.6);border:1px solid var(--line);pointer-events:auto;cursor:pointer}#vids .vt.big{width:min(92vw,560px)}#vids.cam{top:auto;bottom:12px;left:8px;right:8px;align-items:center}#vids.cam .vt.big{width:min(96vw,640px)}#vids video{width:100%;height:100%;object-fit:cover;display:block}#vids .vt[data-id=self] video{transform:none}#vids .vt.aud{aspect-ratio:auto;height:34px}#vids .vt.aud video{display:none}#vids .vl{position:absolute;left:0;right:0;bottom:0;padding:2px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vids .vt.aud .vl{position:static;display:block;padding:9px 10px;background:none}#vids .vs{display:none;position:absolute;inset:0;place-items:center;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:6px}#vids .vt.nosnd .vs{display:grid}.rmwait{display:grid;justify-items:center;gap:4px;text-align:center;padding:14px;margin:0 0 10px;border:1px dashed var(--cyan);border-radius:10px;color:var(--mute);font-size:13px}.rmwait b{font:400 44px/1 var(--disp);letter-spacing:8px;color:var(--cyan)}.rwait{margin-top:40px;text-align:center}.rwait .btn{margin-top:14px}.lblr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.lblr .lnk{white-space:nowrap;flex:none}.lblr .lbl{flex:1;min-width:0}.chip.pdel{border:1px dashed var(--redink,var(--red))}.chip.pdel i{font-style:normal;color:var(--redink,var(--red));font-weight:800}
 .pl i{font-style:normal;background:var(--red);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;font-weight:800}
 .resume{background:var(--panel2);box-shadow:inset 0 0 0 2px var(--red);color:#fff;border-radius:20px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .resume .btn{background:var(--red);color:#fff}
@@ -694,21 +694,24 @@ function rmFx(k,...a){if(RM&&!rmApplying&&S.live?.remote)RQ.push([k,a])}
 function rmNote(t){const was=rmApplying;rmApplying=true;try{toast(t)}finally{rmApplying=was}}
 function rmRaw(ev,payload){try{RM?.ch?.send({type:'broadcast',event:ev,payload})}catch(e){}}
 function rmSend(){const L=S.live;if(!RM||rmApplying||!L?.remote||L.remote.code!==RM.code)return;L.seq=(L.seq||0)+1;rmRaw('st',{live:L,fx:RQ});RQ=[]}
-function rmSave(){try{RM?localStorage.setItem(LSR,JSON.stringify({code:RM.code,me:RM.me})):localStorage.removeItem(LSR)}catch(e){}}
-function rmClose(){try{RM?.ch&&SB.removeChannel(RM.ch)}catch(e){}RM=null;RQ=[];rmSave()}
-function rmOpen(code,me){rmClose();RM={code,me,peer:false,ch:null};rmSave();
-  const ch=(window.__rmChannel||((n,o)=>SB.channel(n,o)))('darts-'+code,{config:{broadcast:{self:false},presence:{key:uid('d')}}});RM.ch=ch;
+function rmSave(){try{RM&&!RM.cam?localStorage.setItem(LSR,JSON.stringify({code:RM.code,me:RM.me})):localStorage.removeItem(LSR)}catch(e){}}
+function rmClose(){rtcStop();try{RM?.ch&&(window.__rmChannel?RM.ch.unsubscribe?.():SB.removeChannel(RM.ch))}catch(e){}RM=null;RQ=[];rmSave();rtcShow()}
+function rmTrack(){try{RM?.ch?.track({me:RM.me||'?',cam:RM.cam})}catch(e){}}
+function rmOpen(code,me,cam){rmClose();RM={code,me,peer:false,ch:null,pid:uid('d'),cam:!!cam,pres:{},names:null};rmSave();
+  const ch=(window.__rmChannel||((n,o)=>SB.channel(n,o)))('darts-'+code,{config:{broadcast:{self:false},presence:{key:RM.pid}}});RM.ch=ch;
+  ch.on('broadcast',{event:'rtc'},({payload})=>rtcSignal(payload));
   ch.on('broadcast',{event:'st'},({payload})=>rmRecv(payload));
   ch.on('broadcast',{event:'hi'},({payload})=>{const L=S.live;if(L?.remote?.code===code&&(L.seq||0)>(payload?.seq||0))rmRaw('st',{live:L,fx:[]})});
   ch.on('broadcast',{event:'quit'},({payload})=>{if(S.live?.remote?.code===code&&!S.live.over){rmClose();S.live=null;saveLive();S.view='play';render();rmNote('Vastustaja lopetti etäpelin')}});
-  ch.on('presence',{event:'sync'},()=>{if(RM?.ch!==ch)return;const n=Object.keys(ch.presenceState()||{}).length,was=RM.peer;RM.peer=n>1;if(was!==RM.peer){if(RM.peer&&S.live?.remote)rmRaw('hi',{seq:S.live.seq||0});if(S.view==='game')render();if(was&&!RM.peer&&S.live&&!S.live.over)rmNote('Yhteys vastustajaan katkesi')}});
-  ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track({me:me||'?'});rmRaw('hi',{seq:S.live?.remote?.code===code?S.live.seq||0:0})}})}
-function rmJoin(code){if(!sbOn()){toast('Kirjaudu ensin porukkaan');return}if(S.live&&!S.live.over){toast('Lopeta ensin kesken oleva peli');return}rmOpen(code,null);S.view='rwait';render();
+  ch.on('presence',{event:'sync'},()=>{if(RM?.ch!==ch)return;const ps=ch.presenceState()||{},was=RM.peer;RM.pres={};for(const[k,v]of Object.entries(ps))if(k!==RM.pid)RM.pres[k]=(Array.isArray(v)?v[v.length-1]:v)||{};RM.peer=Object.values(RM.pres).some(x=>!x.cam);rtcSync();if(was!==RM.peer){if(RM.peer&&S.live?.remote)rmRaw('hi',{seq:S.live.seq||0});if(S.view==='game')render();if(was&&!RM.peer&&S.live&&!S.live.over)rmNote('Yhteys vastustajaan katkesi')}});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){rmTrack();rmRaw('hi',{seq:S.live?.remote?.code===code?S.live.seq||0:0})}})}
+function rmJoin(code,cam){if(!sbOn()){toast('Kirjaudu ensin porukkaan');return}if(S.live&&!S.live.over){toast('Lopeta ensin kesken oleva peli');return}rmOpen(code,null,cam);S.view=cam?'rcam':'rwait';render();if(cam)return;
   setTimeout(()=>{if(RM?.code===code&&!RM.me&&S.view==='rwait'){rmNote('Peliä ei löytynyt. Tarkista koodi.')}},8000)}
-function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.code)return;const L=S.live,first=!L||L.id!==nl.id;
+function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.code)return;
+  if(RM.cam){const had=!!RM.names;RM.names=nl.players;if(!had&&S.view==='rcam')render();return}const L=S.live,first=!L||L.id!==nl.id;
   if(!first&&(nl.seq||0)<=(L.seq||0))return;
   rmApplying=true;try{
-    if(!RM.me){RM.me=nl.players.find(p=>p.id!==nl.remote.host)?.id;rmSave()}
+    if(!RM.me){RM.me=nl.players.find(p=>p.id!==nl.remote.host)?.id;rmSave();rmTrack()}
     const wasOver=!first&&L.over;S.live=nl;UNDO=[];S.typed='';if(S.view==='rwait'||first)S.view='game';
     if(nl.over&&!wasOver){const rec=recOf(nl);rec.synced=true;S.games=S.games.filter(g=>g.id!==rec.id);S.games.unshift(rec);nl.players.forEach(p=>{if(!S.players.some(x=>x.id===p.id))S.players.push({...p,synced:true})});saveLocal()}
     saveLive();render();
@@ -717,8 +720,57 @@ function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.c
   }finally{rmApplying=false}}
 function rmResume(){if(RM)return;let d=null;try{d=JSON.parse(localStorage.getItem(LSR)||'null')}catch(e){}if(!d)return;
   if(S.live?.remote?.code===d.code&&!S.live.over){rmOpen(d.code,d.me);if(S.view!=='game'){S.view='game';render()}}else{try{localStorage.removeItem(LSR)}catch(e){}}}
-function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b>${mine?` · sinä: ${esc(mine.name)}`:''}</span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan vastustajaa…'}</span></div>`}
+function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmrow"><div><div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b></span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan…'}</span></div>${RM?rtcBtns():''}</div><div id="vslot"></div></div>`}
+function vRcam(){const n=RM?.names,me=RM?.me;return`<div class="wrap"><div class="card rwait"><h2>Kamera · peli ${esc(RM?.code||'')}</h2>
+  ${!n?'<p class="muted">Haetaan pelin tietoja. Pelaajien sovellusten pitää olla auki.</p>':`<p class="muted">Kenen taulua tämä laite kuvaa?</p><div class="row" style="justify-content:center">${n.map(p=>chip('rcme',p.id,me===p.id,esc(p.name))).join('')}</div>`}
+  ${me?`<p class="muted small" style="margin-top:14px">Aseta laite niin, että kamera osoittaa tauluun. Kuva näkyy vastustajalla.</p>${rtcBtns()}`:''}
+  <button class="btn alt" data-act="rcancel">Lopeta kuvaus</button></div></div>`}
 function vRwait(){return`<div class="wrap"><div class="card rwait"><h2>Liitytään etäpeliin ${esc(RM?.code||'')}</h2><p class="muted">Odotetaan pelin tietoja vastustajalta. Vastustajan sovelluksen pitää olla auki.</p><button class="btn alt" data-act="rcancel">Peruuta</button></div></div>`}
+
+/* ---------- video & audio (WebRTC, signalling over the game channel) ---------- */
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const RTC={pcs:{},local:null,facing:'environment',tiles:{},big:null};
+const rtcHas=k=>!!RTC.local?.getTracks().some(t=>t.kind===k&&t.readyState==='live');
+function rtcBtns(){const v=rtcHas('video'),a=rtcHas('audio'),cam=S.view==='rcam';return`<div class="rtcb"><button class="chip" data-act="rtc" data-v="video" aria-pressed="${v}">Kamera</button><button class="chip" data-act="rtc" data-v="audio" aria-pressed="${a}">Mikki</button>${v?(cam?'<button class="chip" data-act="rflip">Käännä kamera</button>':`<button class="chip" data-act="rself" aria-pressed="${RTC.big==='self'}">Oma kuva</button>`):''}</div>`}
+const rtcSkip=id=>{const o=RM?.pres[id];return!o||(RM.me&&o.me===RM.me)};
+function rtcPeer(id){let o=RTC.pcs[id];if(o)return o;
+  const pc=new RTCPeerConnection({iceServers:ICE});o=RTC.pcs[id]={pc,polite:RM.pid>id,making:false,ignore:false};
+  pc.onnegotiationneeded=async()=>{try{o.making=true;await pc.setLocalDescription();rmRaw('rtc',{from:RM.pid,to:id,desc:pc.localDescription.toJSON()})}catch(e){}finally{o.making=false}};
+  pc.onicecandidate=({candidate})=>{if(candidate)rmRaw('rtc',{from:RM.pid,to:id,cand:candidate.toJSON()})};
+  pc.ontrack=e=>{const st=e.streams[0]||new MediaStream([e.track]);rtcTile(id,st);e.track.onunmute=()=>rtcShow();e.track.onmute=()=>rtcShow();e.track.onended=()=>rtcShow()};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')try{pc.restartIce()}catch(e){}rtcShow()};
+  if(!RM.pres[id]?.cam)for(const t of RTC.local?.getTracks()||[])pc.addTrack(t,RTC.local);return o}
+function rtcDrop(id){const o=RTC.pcs[id];if(o){try{o.pc.close()}catch(e){}delete RTC.pcs[id]}const t=RTC.tiles[id];if(t){t.el.remove();delete RTC.tiles[id]}}
+function rtcSync(){if(!RM)return;for(const id of Object.keys(RM.pres))if(!rtcSkip(id))rtcPeer(id);for(const id of Object.keys(RTC.pcs))if(!RM.pres[id]||rtcSkip(id))rtcDrop(id);rtcShow()}
+async function rtcSignal(m){if(!RM||!m||m.to!==RM.pid||rtcSkip(m.from))return;const o=rtcPeer(m.from),pc=o.pc;
+  try{if(m.desc){const coll=m.desc.type==='offer'&&(o.making||pc.signalingState!=='stable');o.ignore=!o.polite&&coll;if(o.ignore)return;
+      await pc.setRemoteDescription(m.desc);if(m.desc.type==='offer'){await pc.setLocalDescription();rmRaw('rtc',{from:RM.pid,to:m.from,desc:pc.localDescription.toJSON()})}}
+    else if(m.cand){try{await pc.addIceCandidate(m.cand)}catch(e){if(!o.ignore)throw e}}}catch(e){}}
+async function rtcToggle(kind){if(!RM)return;const old=RTC.local?.getTracks().find(t=>t.kind===kind);
+  if(old){old.stop();RTC.local.removeTrack(old);for(const o of Object.values(RTC.pcs)){const sn=o.pc.getSenders().find(x=>x.track===old);if(sn)try{o.pc.removeTrack(sn)}catch(e){}}}
+  else{let st;try{st=await navigator.mediaDevices.getUserMedia(kind==='video'?{video:{facingMode:{ideal:RTC.facing},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+    catch(e){toast(kind==='video'?'Kameraa ei saatu käyttöön. Salli kamera selaimen asetuksista.':'Mikrofonia ei saatu käyttöön. Salli mikrofoni selaimen asetuksista.');return}
+    const t=st.getTracks()[0];RTC.local=RTC.local||new MediaStream();RTC.local.addTrack(t);for(const[id,o]of Object.entries(RTC.pcs))if(!RM.pres[id]?.cam)o.pc.addTrack(t,RTC.local)}
+  render()}
+async function rtcFlip(){const old=RTC.local?.getVideoTracks()[0];if(!old)return;RTC.facing=RTC.facing==='environment'?'user':'environment';let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:RTC.facing},width:{ideal:1280},height:{ideal:720}}})}catch(e){toast('Kameraa ei voitu kääntää');return}
+  const t=st.getVideoTracks()[0];for(const o of Object.values(RTC.pcs)){const sn=o.pc.getSenders().find(x=>x.track===old);if(sn)await sn.replaceTrack(t).catch(()=>{})}
+  old.stop();RTC.local.removeTrack(old);RTC.local.addTrack(t);render()}
+function rtcStop(){for(const t of RTC.local?.getTracks()||[])t.stop();RTC.local=null;for(const id of Object.keys(RTC.pcs))rtcDrop(id);for(const id of Object.keys(RTC.tiles))rtcDrop(id)}
+function rtcBox(){let b=$('#vids');if(!b){b=document.createElement('div');b.id='vids';document.body.appendChild(b);
+  b.addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;const t=e.target.closest('.vt');if(!t)return;const v=t.querySelector('video');if(v&&(v.paused||t.classList.contains('nosnd'))){v.muted=t.dataset.id==='self';v.play().then(()=>t.classList.remove('nosnd')).catch(()=>{});if(t.classList.contains('nosnd'))return}
+    RTC.big=RTC.big===t.dataset.id?null:t.dataset.id;rtcShow()})}return b}
+function rtcTile(id,stream){const b=rtcBox();let t=RTC.tiles[id];
+  if(!t){const el=document.createElement('div');el.className='vt';el.dataset.id=id;el.innerHTML='<video playsinline autoplay></video><span class="vl"></span><span class="vs">Napauta: ääni päälle</span>'+(id==='self'?'<button class="vf" data-act="rflip">Käännä kamera</button>':'');b.appendChild(el);t=RTC.tiles[id]={el}}
+  const v=t.el.querySelector('video');if(v.srcObject!==stream){v.srcObject=stream;v.muted=id==='self';v.play().catch(()=>{v.muted=true;t.el.classList.add('nosnd');v.play().catch(()=>{})})}rtcShow()}
+function rtcName(id){if(id==='self')return'Oma kamera';const o=RM?.pres[id]||{};const nm=(S.live?.players||RM?.names||[]).find(p=>p.id===o.me)?.name||S.players.find(p=>p.id===o.me)?.name||'Vastustaja';return o.cam?nm+' · kamera':nm}
+function rtcShow(){const on=!!RM&&(S.view==='game'||S.view==='rcam');const v=RTC.local?.getVideoTracks()[0];
+  if(on&&v&&v.readyState==='live'){if(!RTC.tiles.self||RTC.tiles.self.el.querySelector('video').srcObject!==RTC.local)rtcTile('self',RTC.local)}else if(RTC.tiles.self){RTC.tiles.self.el.remove();delete RTC.tiles.self}
+  const b=$('#vids');if(!b)return;b.hidden=!on;b.classList.toggle('cam',S.view==='rcam');const sl=$('#vslot');b.classList.toggle('slot',!!sl&&S.view==='game');let n=0;
+  for(const[id,t]of Object.entries(RTC.tiles)){const st=t.el.querySelector('video').srcObject;const hasV=!!st?.getVideoTracks().some(x=>x.readyState==='live'&&!x.muted);const hasA=!!st?.getAudioTracks().some(x=>x.readyState==='live');
+    const show=on&&(hasV||hasA)&&!(RM?.cam&&id!=='self')&&(id!=='self'||S.view==='rcam'||RTC.big==='self');t.el.hidden=!show;t.el.classList.toggle('aud',!hasV);t.el.classList.toggle('big',RTC.big===id||S.view==='rcam'&&id==='self');t.el.querySelector('.vl').textContent=rtcName(id)+(hasV?'':' · ääni');if(show)n++}
+  b.classList.toggle('empty',!n);
+  if(sl&&S.view==='game'){const small=Object.entries(RTC.tiles).filter(([id,t])=>!t.el.hidden&&!t.el.classList.contains('big')).length;sl.style.width=small?(small*92-6)+'px':'0px';const r=sl.getBoundingClientRect();b.style.top=(r.top+scrollY)+'px';b.style.left='';b.style.right=(document.documentElement.clientWidth-r.right)+'px'}else{b.style.top='';b.style.right=''}}
 
 /* finish & records */
 function recOf(L){return{id:L.id,ts:L.endTs||(L.endTs=Date.now()),mode:L.mode,cfg:L.cfg,players:L.players,winner:L.players[L.winner]?.id||null,st:L.st,legs:L.legs||null,sets:L.cfg.sets?L.sets:null}}
@@ -796,8 +848,9 @@ function applySkin(){const k=S.cfg.skin||'arena',r=document.documentElement;if(k
 function render(){applySkin();
   for(const v of ['play','stats','hist'])$('#nav-'+v).setAttribute('aria-current',(S.view===v||(v==='play'&&S.view==='game'))?'page':'false');
   document.body.classList.toggle('ingame',S.view==='game'&&!!S.live);
-  const m=$('#main');m.innerHTML=S.view==='rwait'?vRwait():S.view==='game'&&S.live?vGame():S.view==='stats'?vStats():S.view==='hist'?vHist():vPlay();
+  const m=$('#main');m.innerHTML=S.view==='rcam'?vRcam():S.view==='rwait'?vRwait():S.view==='game'&&S.live?vGame():S.view==='stats'?vStats():S.view==='hist'?vHist():vPlay();
   if(S.view==='stats')drawChart();
+  rtcShow();
 }
 const chip=(act,v,on,txt,extra='')=>`<button class="chip" data-act="${act}" data-v="${esc(v)}" aria-pressed="${!!on}" ${extra}>${txt}</button>`;
 function tourCard(){const c=S.cfg,t=c.tour;
@@ -820,7 +873,7 @@ function vPlay(){
   const hid=c.hid||[],plist=S.players.filter(p=>(botOK||!p.bot)&&!hid.includes(p.id));
   return`<div class="wrap"><div class="setup"><div>
   <h2>Uusi peli</h2>${sbCard()}
-  ${sbOn()&&!(L&&!L.over)?`<form class="card rjoin" id="rjf"><b>Liity etäpeliin</b><div class="row" style="margin-top:8px"><input id="rjc" placeholder="Pelikoodi" maxlength="6" autocomplete="off" autocapitalize="characters" style="flex:1 1 120px;text-transform:uppercase"><button class="btn alt" type="submit">Liity</button></div></form>`:''}
+  ${sbOn()&&!(L&&!L.over)?`<form class="card rjoin" id="rjf"><b>Liity etäpeliin</b><div class="row" style="margin-top:8px"><input id="rjc" placeholder="Pelikoodi" maxlength="6" autocomplete="off" autocapitalize="characters" style="flex:1 1 120px;text-transform:uppercase"><button class="btn alt" type="submit">Liity</button></div><p class="muted small" style="margin:8px 0 0">Toinen laite pelkäksi kameraksi? Kirjoita sama koodi ja <button class="lnk" type="button" data-act="rjcam">liity kamerana</button>.</p></form>`:''}
   ${L&&!L.over?`<div class="resume"><div style="margin-right:auto"><b>Peli kesken</b> · ${esc(MODES[L.mode].n)} · ${L.players.map(p=>esc(p.name)).join(', ')}</div><button class="btn" data-act="resume">Jatka peliä</button></div>`:''}
   <label class="lbl">Pelimuoto</label>
   <div class="modes">${Object.entries(MODES).map(([k,v])=>`<button class="mode" data-act="mode" data-v="${k}" aria-pressed="${c.mode===k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>
@@ -1084,7 +1137,7 @@ document.addEventListener('click',async e=>{
     case'sp':S.statP=v;break;case'cmp':S.cmpP=v||null;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
     case'sbpush':{if(!sbOn())return;sbErr='';toast('Lähetetään…');for(const p of S.players.filter(x=>!x.synced))await putPlayer(p);for(const g of S.games.filter(x=>!x.synced))await putGame(g);await sbSync();render();
       const un=S.games.filter(g=>!g.synced).length;toast(un?`${un} peliä jäi lähettämättä${sbErr?': '+sbErr:''}`:`Valmis: porukassa ${sbCount} peliä`);return}
-    case'rcancel':rmClose();S.view='play';break;case'remote':c.remote=v==='1';break;case'rme':c.rme=v;break;case'pedit':S.pEdit=!S.pEdit;break;
+    case'rcancel':rmClose();S.view='play';break;case'rcme':RM&&(RM.me=v,rmTrack());break;case'rtc':await rtcToggle(v);return;case'rflip':await rtcFlip();return;case'rself':RTC.big=RTC.big==='self'?null:'self';break;case'rjcam':{const k=($('#rjc')?.value||'').trim().toUpperCase();if(k.length<4){toast('Kirjoita pelikoodi');return}rmJoin(k,true);return}case'remote':c.remote=v==='1';break;case'rme':c.rme=v;break;case'pedit':S.pEdit=!S.pEdit;break;
     case'delp':{const p=S.players.find(x=>x.id===v);if(!p)return;const has=S.games.some(g=>g.players.some(q=>q.id===v));
       const act=await ask(p.name,[{l:'Muuta nimeä',v:'ren',p:1},{l:'Poista',v:'del'}]);if(!act)return;
       if(act==='ren'){const n=(prompt('Uusi nimi:',p.name)||'').trim().slice(0,24);if(!n||n===p.name)return;
