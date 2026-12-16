@@ -82,3 +82,7 @@ grant usage on schema public to authenticated;
 grant select on public.members to authenticated;
 grant select, insert, update, delete on public.players to authenticated;
 grant select, insert, update, delete on public.games to authenticated;
+
+-- Kaikki porukan jäsenet voivat muuttaa pelaajien nimiä.
+drop policy if exists "players edit" on public.players;
+create policy "players edit" on public.players for update to authenticated using (public.is_member()) with check (public.is_member());

@@ -537,6 +537,7 @@ function ask(title,opts,sub=''){return new Promise(res=>{const l=$('#layer');con
   document.addEventListener('keydown',kd,true);l.appendChild(m);m.querySelector('.opts button')?.focus()})}
 
 /* ---------- games ---------- */
+const syncNames=()=>{const m=new Map(S.players.map(p=>[p.id,p.name]));for(const g of S.games)for(const q of g.players||[])if(m.has(q.id))q.name=m.get(q.id)};
 const pName=id=>S.players.find(p=>p.id===id)?.name||'Pelaaja';
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -735,7 +736,7 @@ async function sbSync(){if(!sbOn()||sbSyncing)return;sbSyncing=true;const t0=Dat
   const[pl,gm]=await Promise.all([SB.from('players').select('id,name,bot'),SB.from('games').select('id,data,created_by').order('ts',{ascending:false}).limit(5000)]);
   if(pl.error||gm.error)throw pl.error||gm.error;
   S.players=merge(S.players,snapOf(pl.data.map(r=>({id:r.id,v:{id:r.id,name:r.name,...(r.bot?{bot:r.bot}:{})}}))),putPlayer,t0);sbCount=gm.data.length;
-  S.games=merge(S.games,snapOf(gm.data.map(r=>({id:r.id,v:{...r.data,id:r.id,_by:r.created_by}}))),putGame,t0).filter(g=>g&&g.st).sort((a,b)=>b.ts-a.ts);
+  S.games=merge(S.games,snapOf(gm.data.map(r=>({id:r.id,v:{...r.data,id:r.id,_by:r.created_by}}))),putGame,t0).filter(g=>g&&g.st).sort((a,b)=>b.ts-a.ts);syncNames();
   saveLocal();if(S.view!=='game')render()}catch(e){sbErr=e?.message||String(e)}finally{sbSyncing=false}}
 async function putGame(g){if(sbOn()){try{const{error}=await SB.from('games').upsert({id:g.id,ts:Math.round(+g.ts||Date.now()),data:strip(g)});if(error)sbErr=error.message;if(!error){g.synced=true;g._st=Date.now();g._by=g._by||SBU.id;saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/${g.id}`).set(strip(g));g.synced=true;saveLocal()}catch(e){}}
 async function putPlayer(p){if(sbOn()){try{const{error}=await SB.from('players').upsert({id:p.id,name:p.name,bot:p.bot||0});if(error)sbErr=error.message;if(!error){p.synced=true;p._st=Date.now();saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/lists/players/${p.id}`).set(strip(p));p.synced=true;saveLocal()}catch(e){}}
@@ -795,8 +796,8 @@ function vPlay(){
   ${c.mode==='dbl'?`<label class="lbl">Kohteet</label><div class="row">${[['fav','Lopetustuplat'],['rand','Satunnaiset'],['order','D1–D20 ja bull']].map(([v,t])=>chip('dt',v,c.dt===v,t)).join('')}</div>
   ${c.dt!=='order'?`<label class="lbl">Kierroksia</label><div class="row">${[10,20,30].map(v=>chip('dr',v,c.dr===v,v)).join('')}</div>`:''}
   <p class="muted small" style="margin:8px 0 0">${c.dt==='fav'?'Yleisimmät lopetustuplat (D20, D16, D10, D8, D18, D12, D4, D2, D6, D14) satunnaisessa järjestyksessä.':c.dt==='rand'?'Satunnainen tupla tai bull joka kierroksella.':'Kaikki tuplat järjestyksessä ja lopuksi bull, 21 kierrosta.'} Joka kierroksella heität kolme tikkaa kohteeseen ja merkitset osumat.</p>`:''}
-  <div class="lblr"><label class="lbl">Pelaajat <span class="muted small">${S.pEdit?'(napauta poistettavaa pelaajaa)':'(napauta valitaksesi, järjestys = heittovuoro)'}</span></label>${plist.length?`<button class="lnk" data-act="pedit">${S.pEdit?'Valmis':'Muokkaa'}</button>`:''}</div>
-  <div class="row">${S.pEdit?plist.map(p=>`<button class="chip pdel" data-act="delp" data-v="${p.id}"><span class="pl">${esc(p.name)}<i aria-hidden="true">✕</i></span></button>`).join(''):plist.map(p=>{const i=c.sel.indexOf(p.id);return chip('sel',p.id,i>=0,`<span class="pl">${i>=0?`<i>${i+1}</i>`:''}${esc(p.name)}</span>`)}).join('')||'<span class="muted">Lisää ensimmäinen pelaaja alla.</span>'}</div>
+  <div class="lblr"><label class="lbl">Pelaajat <span class="muted small">${S.pEdit?'(napauta pelaajaa: muuta nimeä tai poista)':'(napauta valitaksesi, järjestys = heittovuoro)'}</span></label>${plist.length?`<button class="lnk" data-act="pedit">${S.pEdit?'Valmis':'Muokkaa'}</button>`:''}</div>
+  <div class="row">${S.pEdit?plist.map(p=>`<button class="chip pdel" data-act="delp" data-v="${p.id}"><span class="pl">${esc(p.name)}<i aria-hidden="true">✎</i></span></button>`).join(''):plist.map(p=>{const i=c.sel.indexOf(p.id);return chip('sel',p.id,i>=0,`<span class="pl">${i>=0?`<i>${i+1}</i>`:''}${esc(p.name)}</span>`)}).join('')||'<span class="muted">Lisää ensimmäinen pelaaja alla.</span>'}</div>
   <form class="row" id="addf" style="margin-top:10px"><input id="np" placeholder="Uuden pelaajan nimi" maxlength="24" autocomplete="off" style="flex:1 1 180px"><button class="btn alt" type="submit">Lisää</button></form>
   ${botOK?`<div class="row" style="margin-top:8px"><select id="bl" aria-label="Botin taso">${[1,2,3,4,5].map(l=>`<option value="${l}" ${l===3?'selected':''}>Botti taso ${l} (ka ${LVL[l]})</option>`).join('')}</select><button class="btn alt" data-act="addbot">Lisää botti</button></div>`:''}
   ${c.sel.length>1?`<label class="lbl">Aloittaja</label><div class="row">${chip('draw',1,c.draw,'Arvonta')}${chip('draw',0,!c.draw,'Valittu järjestys')}</div>`:''}
@@ -1046,6 +1047,13 @@ document.addEventListener('click',async e=>{
       const un=S.games.filter(g=>!g.synced).length;toast(un?`${un} peliä jäi lähettämättä${sbErr?': '+sbErr:''}`:`Valmis: porukassa ${sbCount} peliä`);return}
     case'pedit':S.pEdit=!S.pEdit;break;
     case'delp':{const p=S.players.find(x=>x.id===v);if(!p)return;const has=S.games.some(g=>g.players.some(q=>q.id===v));
+      const act=await ask(p.name,[{l:'Muuta nimeä',v:'ren',p:1},{l:'Poista',v:'del'}]);if(!act)return;
+      if(act==='ren'){const n=(prompt('Uusi nimi:',p.name)||'').trim().slice(0,24);if(!n||n===p.name)return;
+        if(S.players.some(x=>x.id!==p.id&&!x.bot&&x.name.toLowerCase()===n.toLowerCase())){toast(`Nimi ${n} on jo käytössä`);return}
+        const old=p.name;p.name=n;p.synced=false;syncNames();saveLocal();render();
+        if(sbOn()){let error=null;try{const res=await SB.from('players').update({name:n}).eq('id',p.id).select('id');error=res.error||(!res.data?.length&&{message:'ei oikeutta'})}catch(e){error=e}
+          if(error){toast(`Nimen muutos ei tallentunut porukkaan (${error.message||''})`);return}p.synced=true;saveLocal()}else putPlayer(p);
+        toast(`${old} → ${n}`);return}
       const r=await ask(`Poistetaanko ${p.name}?`,[{l:'Poista',v:1,p:1}],has?'Pelaaja poistuu valintalistalta tällä laitteella. Pelatut pelit ja tilastot säilyvät, ja saman nimen lisääminen palauttaa pelaajan.':'Pelaaja poistetaan listalta.');if(!r)return;
       c.hid=[...new Set([...(c.hid||[]),v])];c.sel=c.sel.filter(x=>x!==v);
       if(!has){S.players=S.players.filter(x=>x.id!==v);if(sbOn()){try{await SB.from('players').delete().eq('id',v)}catch(e){}}else if(DB){try{await DB.doc(`data/users/${UID}/lists/players/${v}`).delete()}catch(e){}}}
@@ -1071,7 +1079,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- boot ---------- */
-function start(d){loadLocal();packLoad();if(d&&d.live){S.live=d.live;S.view=d.view||'game'}else if(S.live)S.view='play';render();botCheck();initDb()}
+function start(d){loadLocal();syncNames();packLoad();if(d&&d.live){S.live=d.live;S.view=d.view||'game'}else if(S.live)S.view='play';render();botCheck();initDb()}
 window.claude?.hot?.snapshot?.(()=>({live:S.live,view:S.view}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
