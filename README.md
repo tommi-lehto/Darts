@@ -18,6 +18,14 @@ Selostajan huudot pitää tarjoilla palvelimelta (esim. GitHub Pages tai `python
   - `l1.mp3`, `l2.mp3`: jäljellä olevat pisteet 171–501
 - `docs/` – suunnitteludokumentti
 
+## Porukka (Supabase)
+
+GitHub Pagesissa ajettuna sovellus käyttää Supabasea: pelaajat kirjautuvat sähköpostin kirjautumislinkillä ja liittyvät porukkaan liittymiskoodilla. Porukan jäsenet näkevät kaikkien pelit ja tilastot, mutta muokkaavat ja poistavat vain omiaan.
+
+- Tietokannan taulut ja suojaussäännöt: `docs/supabase.sql` (vaihda liittymiskoodi ja aja Supabasen SQL Editorissa).
+- Supabasen Authentication → URL Configuration: Site URL ja Redirect URL on sovelluksen Pages-osoite.
+- `vendor/supabase.js` on supabase-js 2.119.2 (UMD), mukana repossa, jotta sovellus ei riipu CDN:stä.
+
 ## Tietojen tallennus
 
 Pelaajat, pelit ja asetukset tallentuvat selaimen `localStorage`en. Claude-artifaktina ajettuna ne synkronoituvat lisäksi käyttäjän tietokantaan. Oma äänipaketti ja intromusiikki tallentuvat laitteen IndexedDB:hen.
