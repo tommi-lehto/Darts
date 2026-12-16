@@ -1052,7 +1052,7 @@ document.addEventListener('click',async e=>{
         if(S.players.some(x=>x.id!==p.id&&!x.bot&&x.name.toLowerCase()===n.toLowerCase())){toast(`Nimi ${n} on jo käytössä`);return}
         const old=p.name;p.name=n;p.synced=false;syncNames();saveLocal();render();
         if(sbOn()){let error=null;try{const res=await SB.from('players').update({name:n}).eq('id',p.id).select('id');error=res.error||(!res.data?.length&&{message:'ei oikeutta'})}catch(e){error=e}
-          if(error){toast(`Nimen muutos ei tallentunut porukkaan (${error.message||''})`);return}p.synced=true;saveLocal()}else putPlayer(p);
+          if(error){p.name=old;p.synced=true;syncNames();saveLocal();render();toast('Voit muuttaa vain itse lisäämiesi pelaajien nimiä');return}p.synced=true;saveLocal()}else putPlayer(p);
         toast(`${old} → ${n}`);return}
       const r=await ask(`Poistetaanko ${p.name}?`,[{l:'Poista',v:1,p:1}],has?'Pelaaja poistuu valintalistalta tällä laitteella. Pelatut pelit ja tilastot säilyvät, ja saman nimen lisääminen palauttaa pelaajan.':'Pelaaja poistetaan listalta.');if(!r)return;
       c.hid=[...new Set([...(c.hid||[]),v])];c.sel=c.sel.filter(x=>x!==v);
