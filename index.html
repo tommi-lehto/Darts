@@ -573,7 +573,7 @@ function newGame(fixed){
     if(c.dt==='fav')for(let i=0;i<list.length;i+=FAVD.length){const sh=shuffle(list.slice(i,i+FAVD.length));list.splice(i,sh.length,...sh)}
     L={...base,cfg:{dt:c.dt,dr:list.length},list,rnd:players.map(()=>0),st:players.map(()=>({darts:0,hits:0,per:{},done:false}))}}
   else L={...base,cfg:{},score:players.map(()=>27),rnd:players.map(()=>0),out:players.map(()=>false),st:players.map(()=>({score:27,hits:0,rounds:0,done:false}))};
-  if(c.mode==='x01'&&c.remote&&n===2&&!L.tm&&sbOn()&&players.every(p=>!p.bot)){const me=players.some(p=>p.id===c.rme)?c.rme:players[0].id;L.remote={code:rmCode(),host:me};L.seq=1;rmOpen(L.remote.code,me)}
+  if(c.mode==='x01'&&c.remote&&n===2&&!L.tm&&sbOn()&&players.every(p=>!p.bot)){const me=players.some(p=>p.id===c.rme)?c.rme:(c.sel.find(id=>players.some(p=>p.id===id))||players[0].id);L.remote={code:rmCode(),host:me};L.seq=1;rmOpen(L.remote.code,me)}
   S.live=L;UNDO=[];S.typed='';S.view='game';audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${players[0].name} to throw first. Game on!`}]);saveLive();render();botCheck();
 }
 const push=()=>{UNDO.push(JSON.stringify(S.live));if(UNDO.length>80)UNDO.shift()};
@@ -720,7 +720,7 @@ function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.c
   }finally{rmApplying=false}}
 function rmResume(){if(RM)return;let d=null;try{d=JSON.parse(localStorage.getItem(LSR)||'null')}catch(e){}if(!d)return;
   if(S.live?.remote?.code===d.code&&!S.live.over){rmOpen(d.code,d.me);if(S.view!=='game'){S.view='game';render()}}else{try{localStorage.removeItem(LSR)}catch(e){}}}
-function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmrow"><div><div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b></span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan…'}</span></div>${RM?rtcBtns():''}</div><div id="vslot"></div></div>`}
+function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmrow"><div><div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b>${mine?` · sinä: ${esc(mine.name)}`:''}</span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan…'}</span></div>${RM?rtcBtns():''}</div><div id="vslot"></div></div>`}
 function vRcam(){const n=RM?.names,me=RM?.me;return`<div class="wrap"><div class="card rwait"><h2>Kamera · peli ${esc(RM?.code||'')}</h2>
   ${!n?'<p class="muted">Haetaan pelin tietoja. Pelaajien sovellusten pitää olla auki.</p>':`<p class="muted">Kenen taulua tämä laite kuvaa?</p><div class="row" style="justify-content:center">${n.map(p=>chip('rcme',p.id,me===p.id,esc(p.name))).join('')}</div>`}
   ${me?`<p class="muted small" style="margin-top:14px">Aseta laite niin, että kamera osoittaa tauluun. Kuva näkyy vastustajalla.</p>${rtcBtns()}`:''}
