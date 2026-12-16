@@ -698,7 +698,7 @@ function metric(g,i,m){const s=g.st[i];if(!s)return null;
   case'mpr':return s.darts?s.marks/s.darts*3:null;case'atc':return s.done?s.darts:null;case'bob':return s.score;case'bobh':return s.rounds?s.hits/(s.rounds*3)*100:null;case'dhit':return s.darts?s.hits/s.darts*100:null}}
 
 /* ---------- db sync ---------- */
-const strip=o=>{const c={...o};delete c.synced;delete c._by;return JSON.parse(JSON.stringify(c))};
+const strip=o=>{const c={...o};delete c.synced;delete c._by;delete c._st;return JSON.parse(JSON.stringify(c))};
 /* ---- Supabase (used when the page runs outside Claude, e.g. GitHub Pages): one shared group ---- */
 const SB_URL='https://nmhugqexmnklosppzvjm.supabase.co',SB_KEY='sb_publishable_mYElGV5Li5nwqK_S1ovr3w_rVukHnki';
 let SB=null,SBU=null,sbState='off',sbMail='',sbBusy=false;
@@ -724,18 +724,19 @@ async function sbJoin(){const c=($('#jc')?.value||'').trim();if(!c)return;let da
 async function sbOut(){await SB.auth.signOut();SBU=null;sbState='out';render()}
 const snapOf=rows=>({docs:rows.map(r=>({id:r.id,data:()=>r.v})),metadata:{fromCache:false}});
 let sbSyncing=false;
-async function sbSync(){if(!sbOn()||sbSyncing)return;sbSyncing=true;try{
+let sbCount=null,sbErr='';
+async function sbSync(){if(!sbOn()||sbSyncing)return;sbSyncing=true;const t0=Date.now();try{
   const[pl,gm]=await Promise.all([SB.from('players').select('id,name,bot'),SB.from('games').select('id,data,created_by').order('ts',{ascending:false}).limit(5000)]);
   if(pl.error||gm.error)throw pl.error||gm.error;
-  S.players=merge(S.players,snapOf(pl.data.map(r=>({id:r.id,v:{id:r.id,name:r.name,...(r.bot?{bot:r.bot}:{})}}))),putPlayer);
-  S.games=merge(S.games,snapOf(gm.data.map(r=>({id:r.id,v:{...r.data,id:r.id,_by:r.created_by}}))),putGame).filter(g=>g&&g.st).sort((a,b)=>b.ts-a.ts);
-  saveLocal();if(S.view!=='game')render()}catch(e){}finally{sbSyncing=false}}
-async function putGame(g){if(sbOn()){try{const{error}=await SB.from('games').upsert({id:g.id,ts:g.ts,data:strip(g)});if(!error){g.synced=true;g._by=g._by||SBU.id;saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/${g.id}`).set(strip(g));g.synced=true;saveLocal()}catch(e){}}
-async function putPlayer(p){if(sbOn()){try{const{error}=await SB.from('players').upsert({id:p.id,name:p.name,bot:p.bot||0});if(!error){p.synced=true;saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/lists/players/${p.id}`).set(strip(p));p.synced=true;saveLocal()}catch(e){}}
+  S.players=merge(S.players,snapOf(pl.data.map(r=>({id:r.id,v:{id:r.id,name:r.name,...(r.bot?{bot:r.bot}:{})}}))),putPlayer,t0);sbCount=gm.data.length;
+  S.games=merge(S.games,snapOf(gm.data.map(r=>({id:r.id,v:{...r.data,id:r.id,_by:r.created_by}}))),putGame,t0).filter(g=>g&&g.st).sort((a,b)=>b.ts-a.ts);
+  saveLocal();if(S.view!=='game')render()}catch(e){sbErr=e?.message||String(e)}finally{sbSyncing=false}}
+async function putGame(g){if(sbOn()){try{const{error}=await SB.from('games').upsert({id:g.id,ts:Math.round(+g.ts||Date.now()),data:strip(g)});if(error)sbErr=error.message;if(!error){g.synced=true;g._st=Date.now();g._by=g._by||SBU.id;saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/${g.id}`).set(strip(g));g.synced=true;saveLocal()}catch(e){}}
+async function putPlayer(p){if(sbOn()){try{const{error}=await SB.from('players').upsert({id:p.id,name:p.name,bot:p.bot||0});if(error)sbErr=error.message;if(!error){p.synced=true;p._st=Date.now();saveLocal()}}catch(e){}return}if(!DB)return;try{await DB.doc(`data/users/${UID}/lists/players/${p.id}`).set(strip(p));p.synced=true;saveLocal()}catch(e){}}
 async function delGame(id){S.games=S.games.filter(g=>g.id!==id);saveLocal();render();if(sbOn()){try{await SB.from('games').delete().eq('id',id)}catch(e){}return}if(DB)try{await DB.doc(`data/users/${UID}/${id}`).delete()}catch(e){}}
-function merge(list,snap,put){
+function merge(list,snap,put,t0){
   const remote=new Map(snap.docs.map(d=>[d.id,d.data()]));const cached=snap.metadata?.fromCache;const out=[];
-  for(const x of list){if(remote.has(x.id)){out.push({...remote.get(x.id),synced:true});remote.delete(x.id)}else if(x.synced&&!cached){}else{out.push(x);if(!cached&&!x.synced)put(x)}}
+  for(const x of list){if(remote.has(x.id)){out.push({...remote.get(x.id),synced:true});remote.delete(x.id)}else if(x.synced&&!cached&&!(t0&&x._st>=t0)){}else{out.push(x);if(!cached&&!x.synced)put(x)}}
   for(const v of remote.values())out.push({...v,synced:true});return out}
 async function initDb(){try{
   if(!window.claude?.use){initSb();return}claude.use('tts').then(t=>{TTS=t}).catch(()=>{});
@@ -767,7 +768,7 @@ function tourCard(){const c=S.cfg,t=c.tour;
 function sbCard(){if(!SB&&sbState!=='err'&&sbState!=='load')return'';
   if(sbState==='load')return'';
   if(sbState==='err')return`<div class="card sbc"><b>Yhteys porukkaan ei toimi</b><p class="muted small" style="margin:6px 0 0">Pelit tallentuvat nyt vain tähän laitteeseen. Tarkista verkkoyhteys ja lataa sivu uudelleen.</p></div>`;
-  if(sbState==='in')return`<div class="sbin muted small">Porukassa: ${esc(SBU?.email||'')} · <button class="lnk" data-act="sbout">Kirjaudu ulos</button></div>`;
+  if(sbState==='in'){const un=S.games.filter(g=>!g.synced).length;return`<div class="sbin muted small">Porukassa: ${esc(SBU?.email||'')} · <button class="lnk" data-act="sbout">Kirjaudu ulos</button><br>${sbCount==null?'Haetaan porukan pelejä…':`Porukan tietokannassa ${sbCount} peliä`}${un?` · <b style="color:var(--redink,var(--red))">${un} peliä ei ole vielä tallentunut porukkaan</b>`:''} · <button class="lnk" data-act="sbpush">${un?'Lähetä nyt':'Päivitä'}</button>${sbErr?`<br>Virhe: ${esc(sbErr)}`:''}</div>`}
   if(sbState==='join')return`<div class="card sbc"><b>Liity porukkaan</b><p class="muted small" style="margin:6px 0 10px">Kirjauduit osoitteella ${esc(SBU?.email||'')}. Kirjoita porukan liittymiskoodi, niin näet kaikkien pelit ja tilastot.</p><form class="row" id="jcf"><input id="jc" placeholder="Liittymiskoodi" autocomplete="off" autocapitalize="characters" style="flex:1 1 160px"><button class="btn" type="submit">Liity</button></form><p class="small" style="margin:10px 0 0"><button class="lnk" data-act="sbout">Kirjaudu ulos</button></p></div>`;
   if(sbState==='sent')return`<div class="card sbc"><b>Tarkista sähköpostisi</b><p class="muted small" style="margin:6px 0 10px">Lähetimme kirjautumislinkin osoitteeseen ${esc(sbMail)}. Avaa linkki tällä laitteella. Viesti voi mennä roskapostiin.</p><button class="btn alt" data-act="sbagain">Lähetä uusi linkki</button></div>`;
   return`<div class="card sbc"><b>Kirjaudu porukkaan</b><p class="muted small" style="margin:6px 0 10px">Kirjautuneena pelit ja tilastot tallentuvat porukan yhteiseen tietokantaan ja näkyvät kaikilla laitteilla. Ilman kirjautumista ne jäävät vain tähän laitteeseen.</p><form class="row" id="emf"><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="Sähköpostiosoite" style="flex:1 1 200px"><button class="btn" type="submit" ${sbBusy?'disabled':''}>${sbBusy?'Lähetetään…':'Lähetä kirjautumislinkki'}</button></form></div>`}
@@ -1035,6 +1036,8 @@ document.addEventListener('click',async e=>{
     case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
     case'sp':S.statP=v;break;case'cmp':S.cmpP=v||null;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
+    case'sbpush':{if(!sbOn())return;sbErr='';toast('Lähetetään…');for(const p of S.players.filter(x=>!x.synced))await putPlayer(p);for(const g of S.games.filter(x=>!x.synced))await putGame(g);await sbSync();render();
+      const un=S.games.filter(g=>!g.synced).length;toast(un?`${un} peliä jäi lähettämättä${sbErr?': '+sbErr:''}`:`Valmis: porukassa ${sbCount} peliä`);return}
     case'pedit':S.pEdit=!S.pEdit;break;
     case'delp':{const p=S.players.find(x=>x.id===v);if(!p)return;const has=S.games.some(g=>g.players.some(q=>q.id===v));
       const r=await ask(`Poistetaanko ${p.name}?`,[{l:'Poista',v:1,p:1}],has?'Pelaaja poistuu valintalistalta tällä laitteella. Pelatut pelit ja tilastot säilyvät, ja saman nimen lisääminen palauttaa pelaajan.':'Pelaaja poistetaan listalta.');if(!r)return;
@@ -1044,7 +1047,7 @@ document.addEventListener('click',async e=>{
       saveLocal();render();toast(`${p.name} poistettu`);return}
     case'del':{const r=await ask('Poistetaanko peli?',[{l:'Poista',v:1,p:1}],'Peli poistuu myös tilastoista.');if(r)delGame(v);return}
     case'copy':{const t=JSON.stringify({players:S.players.map(strip),games:S.games.map(strip)});try{await navigator.clipboard.writeText(t);toast('Tiedot kopioitu leikepöydälle')}catch(_){const ta=$('#imp');ta.value=t;ta.select();toast('Kopioi teksti kentästä')}return}
-    case'import':{try{const d=JSON.parse($('#imp').value);let n=0;for(const p of d.players||[])if(p.id&&!S.players.some(x=>x.id===p.id)){S.players.push(p);putPlayer(p)}for(const g of d.games||[])if(g.id&&g.st&&!S.games.some(x=>x.id===g.id)){S.games.push(g);putGame(g);n++}S.games.sort((a,b)=>b.ts-a.ts);saveLocal();render();toast(`Tuotu ${n} peliä`)}catch(_){toast('Varmuuskopiota ei voitu lukea')}return}
+    case'import':{try{const d=JSON.parse($('#imp').value);let n=0;const idm={};for(const p of d.players||[]){if(!p.id||S.players.some(x=>x.id===p.id))continue;const same=!p.bot&&S.players.find(x=>!x.bot&&x.name.toLowerCase()===String(p.name||'').toLowerCase());if(same){idm[p.id]=same.id;continue}S.players.push(p);putPlayer(p)}for(let g of d.games||[])if(g.id&&g.st&&!S.games.some(x=>x.id===g.id)){if(Object.keys(idm).length){g={...g,players:g.players.map(q=>idm[q.id]?{...q,id:idm[q.id]}:q)};if(idm[g.winner])g.winner=idm[g.winner]}S.games.push(g);putGame(g);n++}S.games.sort((a,b)=>b.ts-a.ts);saveLocal();render();toast(`Tuotu ${n} peliä`)}catch(_){toast('Varmuuskopiota ei voitu lukea')}return}
   }
   if(a==='go'){saveLocal();newGame();return}
   saveLocal();render();
