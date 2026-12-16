@@ -76,3 +76,9 @@ create policy "games edit"   on public.games for update to authenticated using (
 create policy "games delete" on public.games for delete to authenticated using (created_by = auth.uid());
 
 create index if not exists games_ts on public.games (ts desc);
+
+-- Taulujen käyttöoikeudet kirjautuneille (rivitason säännöt yllä rajaavat, mitä kukin näkee ja muokkaa).
+grant usage on schema public to authenticated;
+grant select on public.members to authenticated;
+grant select, insert, update, delete on public.players to authenticated;
+grant select, insert, update, delete on public.games to authenticated;
