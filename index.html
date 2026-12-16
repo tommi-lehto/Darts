@@ -359,7 +359,7 @@ html[data-skin=day] .dname.win{text-shadow:none}
 html[data-skin=day] .modal .box{box-shadow:0 24px 60px rgba(15,26,20,.18)}
 html[data-skin=day] .dtb{background:var(--panel2)}
 .card .btn.alt{background:var(--panel2)}
-.sbc{margin:14px 0 4px}.sbin{margin:8px 0 0}.lnk{color:var(--glow);text-decoration:underline;font-weight:700;padding:0;min-height:0}
+.sbc{margin:14px 0 4px}.sbf{display:grid;gap:8px}.sbf input{width:100%}.sbin{margin:8px 0 0}.lnk{color:var(--glow);text-decoration:underline;font-weight:700;padding:0;min-height:0}
 .vsh{display:flex;justify-content:center;align-items:baseline;gap:12px;margin-bottom:12px;font:900 24px/1.1 var(--disp)}.vsh .a{color:var(--red)}.vsh .b{color:var(--cyan)}
 .vsr{padding:8px 0;border-top:1px solid var(--line)}.vsl{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.vsl span{text-align:center;font-size:14px;color:var(--mute)}.vsl b{font:800 20px/1 var(--disp)}.vsl b:last-child{text-align:right}.vsl b.w{color:var(--green)}
 .vsb{height:6px;border-radius:9px;background:var(--cyan);overflow:hidden;margin-top:6px}.vsb i{display:block;height:100%;background:var(--red)}
@@ -715,10 +715,16 @@ async function initSb(){try{
 }catch(e){sbState='err';if(S.view!=='game')render()}}
 async function sbAfterLogin(){try{const{data,error}=await SB.from('members').select('user_id').eq('user_id',SBU.id).maybeSingle();if(error)throw error;
   sbState=data?'in':'join';if(S.view!=='game')render();if(data)sbSync()}catch(e){sbState='join';if(S.view!=='game')render()}}
-async function sbLogin(){const em=($('#em')?.value||'').trim();if(!/^\S+@\S+\.\S+$/.test(em)){toast('Kirjoita sähköpostiosoite');return}
-  sbBusy=true;render();let error=null;try{({error}=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}))}catch(e){error=e}sbBusy=false;
-  if(error){toast(/rate|seconds/i.test(error.message)?'Odota hetki ennen uutta linkkiä':'Linkin lähetys epäonnistui');render();return}
-  sbMail=em;sbState='sent';render()}
+let sbPw='';
+async function sbLogin(mode='in'){const em=($('#em')?.value||'').trim(),pw=$('#pw')?.value||'';sbMail=em;sbPw=pw;if(!/^\S+@\S+\.\S+$/.test(em)){toast('Kirjoita sähköpostiosoite');return}
+  if(mode==='link'){sbBusy=true;render();let error=null;try{({error}=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}))}catch(e){error=e}sbBusy=false;
+    if(error){toast(/rate|seconds/i.test(error.message)?'Odota hetki ennen uutta linkkiä':'Linkin lähetys epäonnistui');render();return}sbMail=em;sbState='sent';render();return}
+  if(pw.length<6){toast('Salasanassa pitää olla vähintään 6 merkkiä');return}
+  sbBusy=true;render();let data=null,error=null;
+  try{({data,error}=mode==='up'?await SB.auth.signUp({email:em,password:pw}):await SB.auth.signInWithPassword({email:em,password:pw}))}catch(e){error=e}sbBusy=false;
+  if(error){const m=error.message||'';toast(/already|registered|exists/i.test(m)?'Tunnus on jo olemassa. Kirjaudu sisään.':/invalid login|credentials/i.test(m)?'Väärä sähköposti tai salasana':/not confirmed/i.test(m)?'Sähköpostia ei ole vahvistettu':/rate|seconds/i.test(m)?'Odota hetki ja yritä uudelleen':/weak|password/i.test(m)?'Salasana on liian heikko':'Kirjautuminen epäonnistui: '+m);render();return}
+  if(mode==='up'&&!data?.session){toast('Tunnus luotu, mutta vaatii sähköpostivahvistuksen');render();return}
+  sbPw='';render()}
 async function sbJoin(){const c=($('#jc')?.value||'').trim();if(!c)return;let data=null,error=null;try{({data,error}=await SB.rpc('join_group',{code:c}))}catch(e){error=e}
   if(error||!data){toast('Koodi ei kelpaa');return}sbState='in';toast('Tervetuloa porukkaan!');render();sbSync()}
 async function sbOut(){await SB.auth.signOut();SBU=null;sbState='out';render()}
@@ -771,7 +777,7 @@ function sbCard(){if(!SB&&sbState!=='err'&&sbState!=='load')return'';
   if(sbState==='in'){const un=S.games.filter(g=>!g.synced).length;return`<div class="sbin muted small">Porukassa: ${esc(SBU?.email||'')} · <button class="lnk" data-act="sbout">Kirjaudu ulos</button><br>${sbCount==null?'Haetaan porukan pelejä…':`Porukan tietokannassa ${sbCount} peliä`}${un?` · <b style="color:var(--redink,var(--red))">${un} peliä ei ole vielä tallentunut porukkaan</b>`:''} · <button class="lnk" data-act="sbpush">${un?'Lähetä nyt':'Päivitä'}</button>${sbErr?`<br>Virhe: ${esc(sbErr)}`:''}</div>`}
   if(sbState==='join')return`<div class="card sbc"><b>Liity porukkaan</b><p class="muted small" style="margin:6px 0 10px">Kirjauduit osoitteella ${esc(SBU?.email||'')}. Kirjoita porukan liittymiskoodi, niin näet kaikkien pelit ja tilastot.</p><form class="row" id="jcf"><input id="jc" placeholder="Liittymiskoodi" autocomplete="off" autocapitalize="characters" style="flex:1 1 160px"><button class="btn" type="submit">Liity</button></form><p class="small" style="margin:10px 0 0"><button class="lnk" data-act="sbout">Kirjaudu ulos</button></p></div>`;
   if(sbState==='sent')return`<div class="card sbc"><b>Tarkista sähköpostisi</b><p class="muted small" style="margin:6px 0 10px">Lähetimme kirjautumislinkin osoitteeseen ${esc(sbMail)}. Avaa linkki tällä laitteella. Viesti voi mennä roskapostiin.</p><button class="btn alt" data-act="sbagain">Lähetä uusi linkki</button></div>`;
-  return`<div class="card sbc"><b>Kirjaudu porukkaan</b><p class="muted small" style="margin:6px 0 10px">Kirjautuneena pelit ja tilastot tallentuvat porukan yhteiseen tietokantaan ja näkyvät kaikilla laitteilla. Ilman kirjautumista ne jäävät vain tähän laitteeseen.</p><form class="row" id="emf"><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="Sähköpostiosoite" style="flex:1 1 200px"><button class="btn" type="submit" ${sbBusy?'disabled':''}>${sbBusy?'Lähetetään…':'Lähetä kirjautumislinkki'}</button></form></div>`}
+  return`<div class="card sbc"><b>Kirjaudu porukkaan</b><p class="muted small" style="margin:6px 0 10px">Kirjautuneena pelit ja tilastot tallentuvat porukan yhteiseen tietokantaan ja näkyvät kaikilla laitteilla. Ilman kirjautumista ne jäävät vain tähän laitteeseen.</p><form id="emf" class="sbf"><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="Sähköpostiosoite" value="${esc(sbMail)}"><input id="pw" type="password" value="${esc(sbPw)}" autocomplete="current-password" placeholder="Salasana (väh. 6 merkkiä)"><div class="row"><button class="btn" type="submit" ${sbBusy?'disabled':''}>${sbBusy?'Hetki…':'Kirjaudu'}</button><button class="btn alt" type="button" data-act="sbup" ${sbBusy?'disabled':''}>Luo tunnus</button></div></form><p class="muted small" style="margin:10px 0 0">Ensimmäisellä kerralla valitse oma salasana ja paina Luo tunnus. Sen jälkeen kirjaudu samalla sähköpostilla ja salasanalla millä laitteella tahansa. <button class="lnk" data-act="sblink">Lähetä kirjautumislinkki sähköpostiin</button></p></div>`}
 function vPlay(){
   const c=S.cfg,L=S.live,botOK=c.mode==='x01'||c.mode==='cricket';
   const hid=c.hid||[],plist=S.players.filter(p=>(botOK||!p.bot)&&!hid.includes(p.id));
@@ -1032,7 +1038,7 @@ document.addEventListener('click',async e=>{
     case'hit':{const t=S.live.tgt[S.live.cur];atcDart({n:t,m:1},dartXY({n:t,m:1}));return}
     case'bob':bobHits(+v);return;
     case'dblh':dblHits(+v);return;
-    case'dt':c.dt=v;break;case'sbout':sbOut();return;case'sbagain':sbState='out';break;case'skin':c.skin=v;break;case'dr':c.dr=+v;break;
+    case'dt':c.dt=v;break;case'sbout':sbOut();return;case'sbagain':sbState='out';break;case'sbup':sbLogin('up');return;case'sblink':sbLogin('link');return;case'skin':c.skin=v;break;case'dr':c.dr=+v;break;
     case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
     case'sp':S.statP=v;break;case'cmp':S.cmpP=v||null;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
