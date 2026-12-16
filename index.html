@@ -359,6 +359,9 @@ html[data-skin=day] .modal .box{box-shadow:0 24px 60px rgba(15,26,20,.18)}
 html[data-skin=day] .dtb{background:var(--panel2)}
 .card .btn.alt{background:var(--panel2)}
 .sbc{margin:14px 0 4px}.sbin{margin:8px 0 0}.lnk{color:var(--glow);text-decoration:underline;font-weight:700;padding:0;min-height:0}
+.vsh{display:flex;justify-content:center;align-items:baseline;gap:12px;margin-bottom:12px;font:900 24px/1.1 var(--disp)}.vsh .a{color:var(--red)}.vsh .b{color:var(--cyan)}
+.vsr{padding:8px 0;border-top:1px solid var(--line)}.vsl{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.vsl span{text-align:center;font-size:14px;color:var(--mute)}.vsl b{font:800 20px/1 var(--disp)}.vsl b:last-child{text-align:right}.vsl b.w{color:var(--green)}
+.vsb{height:6px;border-radius:9px;background:var(--cyan);overflow:hidden;margin-top:6px}.vsb i{display:block;height:100%;background:var(--red)}
 .skins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .skin{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--panel);text-align:left;font-weight:700;border:2px solid transparent;min-height:56px}
 .skin[aria-pressed=true]{border-color:var(--red)}
@@ -881,7 +884,7 @@ function vStats(){
   const humans=S.players.filter(p=>!p.bot&&S.games.some(g=>g.players.some(q=>q.id===p.id)));
   if(!humans.length)return`<div class="sband"><div class="wrap"><h2>Kehitys näkyy täällä</h2><p class="sub" style="max-width:60ch">Jokainen pelattu peli tallentuu. Kun pelejä kertyy, näet täällä keskiarvon, first 9:n, checkout-prosentin ja ennätysten kehityksen sekä sen, kuinka säännöllisesti harjoittelet.</p><button class="btn" data-act="view" data-v="play">Pelaa ensimmäinen peli</button></div></div>`;
   if(!humans.some(h=>h.id===S.statP))S.statP=humans[0].id;
-  const pid=S.statP,mode=S.statM,mets=MET[mode];if(!mets.some(x=>x[0]===S.metric))S.metric=mets[0][0];
+  const pid=S.statP,mode=S.statM,mets=MET[mode];if(S.cmpP&&(S.cmpP===pid||!humans.some(h=>h.id===S.cmpP)))S.cmpP=null;const vsId=S.cmpP;if(!mets.some(x=>x[0]===S.metric))S.metric=mets[0][0];
   const mm=mets.find(x=>x[0]===S.metric),sr=series(pid,mode,S.metric),vals=sr.map(x=>x.v),c=cmp(vals),better=c&&c.d*mm[2]>0;
   const unit=S.metric==='co'||S.metric==='tr'||S.metric==='bobh'||S.metric==='dhit'?' %-yksikköä':S.metric==='atc'?' tikkaa':S.metric==='bob'?' pistettä':S.metric==='mpr'?'':' pistettä';
   const title=!sr.length?`Ei vielä ${MODES[mode].n}-pelejä`:!c?`${mm[1]}: ${f1(vals[vals.length-1])}`:Math.abs(c.d)<.05?`${mm[1]} on pysynyt ennallaan`:`${mm[1]} on ${better?'parantunut':'heikentynyt'} ${f1(Math.abs(c.d))}${unit}`;
@@ -906,9 +909,10 @@ function vStats(){
   const wm=Math.max(1,...wk);
   return`<div class="sband"><div class="wrap">
    <div class="row" style="margin-bottom:14px">${humans.map(h=>chip('sp',h.id,h.id===pid,esc(h.name))).join('')}</div>
+   ${humans.length>1?`<div class="row" style="margin:-4px 0 14px"><span class="muted small" style="margin-right:4px">Vertaa:</span>${chip('cmp','',!vsId,'Ei vertailua')}${humans.filter(h=>h.id!==pid).map(h=>chip('cmp',h.id,vsId===h.id,esc(h.name),'style="--red:var(--cyan)"')).join('')}</div>`:''}
    <div class="row" style="margin-bottom:18px">${Object.keys(MODES).map(k=>chip('sm',k,k===mode,MODES[k].n)).join('')}</div>
    <h2>${esc(title)}</h2>${c?`<p class="sub" style="margin:8px 0 0">Viimeiset ${c.k} peliä verrattuna niitä edeltäviin ${c.k}:een.</p>`:''}
-   <div class="kpis">${kp}</div></div></div>
+   <div class="kpis">${kp}</div></div></div>${vsId?vsCard(pid,vsId,mode):''}
    <div class="wrap"><div class="chartc"><div class="row" style="justify-content:space-between"><h3>${esc(mm[1])} peli peliltä</h3><div class="row">${mets.length>1?mets.map(([k,l])=>chip('met',k,k===S.metric,({avg:'Keskiarvo',f9:'First 9',co:'Checkout %',tr:'Tripla %',bob:'Tulos',bobh:'Osuma %',dhit:'Osuma %'})[k]||l)).join(''):''}</div></div>
    <p class="muted small" style="margin:4px 0 0">Pisteet ovat yksittäisiä pelejä, viiva on viiden pelin liukuva keskiarvo.</p><svg id="chart" aria-label="Kehityskuvaaja"></svg></div>
    <div class="grid2"><div class="card"><h3>Ennätykset</h3><div class="rec" style="margin-top:12px">${rec.join('')}</div></div>
@@ -930,10 +934,25 @@ function dtCard(all){
   <p class="muted small" style="margin:4px 0 14px">Kertyy X01-peleistä, kun merkitset tikka kerrallaan (Tikat tai Taulu). <b>Tuplat:</b> osumat tikoista, joilla olisit voinut lopettaa. <b>Triplat:</b> kuinka usein numeroon osunut tikka osui triplaan, kun pisteitä oli yli 60 jäljellä.</p>
   <div class="grid2" style="margin-top:0"><div><div class="row" style="justify-content:space-between;align-items:baseline"><b>Tuplat</b><span class="big2">${td[0]?f0(td[1]/td[0]*100)+' %':'–'}</span></div><div class="muted small" style="margin-bottom:8px">${td[1]} ${td[1]===1?'osuma':'osumaa'} / ${td[0]} ${td[0]===1?'yritys':'yritystä'}</div>${bars(D,'D',1)}</div>
   <div><div class="row" style="justify-content:space-between;align-items:baseline"><b>Triplat</b><span class="big2">${tt[0]?f0(tt[1]/tt[0]*100)+' %':'–'}</span></div><div class="muted small" style="margin-bottom:8px">${tt[1]} ${tt[1]===1?'tripla':'triplaa'} / ${tt[0]} ${tt[0]===1?'tikka':'tikkaa'}</div>${bars(T,'T',3)}</div></div></div></div>`}
+/* head-to-head comparison of two players in one game mode */
+function vsCard(a,b,mode){const na=pName(a),nb=pName(b);
+  const extra={x01:[['n180','180-heitot',1,'sum'],['hiCo','Korkein lopetus',1,'max'],['best','Lyhin leg (tikkaa)',-1,'min']],cricket:[],atc:[],bob:[['score','Paras tulos',1,'max']],dbl:[]}[mode]||[];
+  const agg=(pid,k,how)=>{const v=S.games.filter(g=>g.mode===mode).map(g=>{const i=g.players.findIndex(p=>p.id===pid);return i<0?null:g.st[i]?.[k]}).filter(x=>x!=null&&(how!=='min'||x>0));
+    return!v.length?null:how==='sum'?v.reduce((s,x)=>s+x,0):how==='max'?Math.max(...v):Math.min(...v)};
+  const rows=[...MET[mode].map(([k,l,dir])=>[l,mean(series(a,mode,k).map(x=>x.v)),mean(series(b,mode,k).map(x=>x.v)),dir,f1]),...extra.map(([k,l,dir,how])=>[l,agg(a,k,how),agg(b,k,how),dir,f0])];
+  const both=S.games.filter(g=>g.mode===mode&&g.players.some(p=>p.id===a)&&g.players.some(p=>p.id===b));
+  const wa=both.filter(g=>g.winner===a).length,wb=both.filter(g=>g.winner===b).length;
+  const row=([l,x,y,dir,fmt])=>{const bx=x!=null&&y!=null&&x!==y&&(x-y)*dir>0,by=x!=null&&y!=null&&x!==y&&(y-x)*dir>0;
+    const t=(x||0)+(y||0),px=t>0&&x!=null&&y!=null?x/t*100:50;
+    return`<div class="vsr"><div class="vsl"><b class="${bx?'w':''}">${fmt(x)}</b><span>${esc(l)}</span><b class="${by?'w':''}">${fmt(y)}</b></div>${x!=null&&y!=null&&dir>0?`<div class="vsb"><i style="width:${px.toFixed(1)}%"></i></div>`:''}</div>`};
+  return`<div class="wrap"><div class="card vs" style="margin-top:18px"><div class="vsh"><b class="a">${esc(na)}</b><span class="muted small">vs</span><b class="b">${esc(nb)}</b></div>
+  ${both.length?`<div class="vsr"><div class="vsl"><b class="${wa>wb?'w':''}">${wa}</b><span>Keskinäiset voitot (${both.length} ${both.length===1?'peli':'peliä'})</span><b class="${wb>wa?'w':''}">${wb}</b></div><div class="vsb"><i style="width:${(wa+wb?wa/(wa+wb)*100:50).toFixed(1)}%"></i></div></div>`:`<p class="muted small" style="margin:0 0 6px;text-align:center">Ei vielä keskinäisiä pelejä tässä pelimuodossa.</p>`}
+  ${rows.map(row).join('')}<p class="muted small" style="margin:10px 0 0;text-align:center">Keskiarvot kaikista pelatuista ${MODES[mode].n}-peleistä. Kuvaajassa molempien kehitys samalla aikajanalla.</p></div></div>`}
 function drawChart(){
   const svg=$('#chart');if(!svg)return;
   const draw=()=>{const W=svg.clientWidth||600,H=260,P={l:40,r:12,t:12,b:28};
     const mm=MET[S.statM].find(x=>x[0]===S.metric),sr=series(S.statP,S.statM,S.metric);
+    if(S.cmpP){drawCmp(svg,W,H,P);return}
     if(!sr.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6">Ei vielä pelejä tässä pelimuodossa</text>`;return}
     const vs=sr.map(x=>x.v);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<4){lo-=2;hi+=2}const pad=(hi-lo)*.1;lo=Math.max(0,lo-pad);hi+=pad;
     const X=i=>P.l+(sr.length===1?(W-P.l-P.r)/2:i*(W-P.l-P.r)/(sr.length-1)),Y=v=>P.t+(1-(v-lo)/(hi-lo))*(H-P.t-P.b);
@@ -947,6 +966,20 @@ function drawChart(){
      `<text x="${P.l}" y="${H-6}" font-size="13" fill="var(--mute)">${day(sr[0].ts)}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--mute)">${day(sr[sr.length-1].ts)}</text>`};
   draw();if(!svg._ro){svg._ro=new ResizeObserver(draw);svg._ro.observe(svg)}
 }
+function drawCmp(svg,W,H,P){
+  const L=[[S.statP,'var(--red)'],[S.cmpP,'var(--cyan)']].map(([id,col])=>{const sr=series(id,S.statM,S.metric),vs=sr.map(x=>x.v);return{id,col,sr,roll:vs.map((_,i)=>mean(vs.slice(Math.max(0,i-4),i+1)))}});
+  const all=L.flatMap(l=>l.sr);if(!all.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6">Ei vielä pelejä tässä pelimuodossa</text>`;return}
+  const vs=all.map(x=>x.v),ts=all.map(x=>x.ts);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<4){lo-=2;hi+=2}const pad=(hi-lo)*.1;lo=Math.max(0,lo-pad);hi+=pad;
+  const t0=Math.min(...ts),t1=Math.max(...ts),R2=P.r+70;
+  const X=t=>P.l+(t1===t0?(W-P.l-R2)/2:(t-t0)/(t1-t0)*(W-P.l-R2)),Y=v=>P.t+(1-(v-lo)/(hi-lo))*(H-P.t-P.b);
+  const ticks=[0,1,2,3].map(k=>lo+(hi-lo)*k/3);
+  const ends=L.filter(l=>l.sr.length).map(l=>({l,y:Y(l.roll[l.roll.length-1])}));if(ends.length===2&&Math.abs(ends[0].y-ends[1].y)<16){const m=(ends[0].y+ends[1].y)/2,up=ends[0].y<=ends[1].y?0:1;ends[up].y=m-8;ends[1-up].y=m+8}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=ticks.map(t=>`<line x1="${P.l}" x2="${W-R2}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(t)}" text-anchor="end" dominant-baseline="central" font-size="13" fill="var(--mute)">${f0(t)}</text>`).join('')+
+   L.map(l=>l.sr.map(x=>`<circle cx="${X(x.ts)}" cy="${Y(x.v)}" r="3" fill="${l.col}" opacity=".35"><title>${esc(pName(l.id))} ${day(x.ts)}: ${f1(x.v)}</title></circle>`).join('')+
+     (l.sr.length?`<polyline points="${l.roll.map((v,i)=>X(l.sr[i].ts)+','+Y(v)).join(' ')}" fill="none" stroke="${l.col}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(l.sr[l.sr.length-1].ts)}" cy="${Y(l.roll[l.roll.length-1])}" r="5" fill="${l.col}"/>`:'')).join('')+
+   ends.map(e=>`<text x="${W-R2+8}" y="${e.y}" dominant-baseline="central" font-size="13" font-weight="700" fill="${e.l.col}">${esc(pName(e.l.id).slice(0,9))}</text>`).join('')+
+   `<text x="${P.l}" y="${H-6}" font-size="13" fill="var(--mute)">${day(t0)}</text><text x="${W-R2}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--mute)">${day(t1)}</text>`}
 function vHist(){
   const gs=S.games;
   return`<div class="wrap" style="padding-top:24px"><h2>Pelihistoria</h2><p class="muted">${gs.length} peliä tallennettu ${sbOn()?'porukan yhteiseen tietokantaan':DB?'tiliisi, ja ne näkyvät kaikilla laitteillasi':'tähän selaimeen'}.</p>
@@ -999,7 +1032,7 @@ document.addEventListener('click',async e=>{
     case'dt':c.dt=v;break;case'sbout':sbOut();return;case'sbagain':sbState='out';break;case'skin':c.skin=v;break;case'dr':c.dr=+v;break;
     case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
-    case'sp':S.statP=v;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
+    case'sp':S.statP=v;break;case'cmp':S.cmpP=v||null;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
     case'del':{const r=await ask('Poistetaanko peli?',[{l:'Poista',v:1,p:1}],'Peli poistuu myös tilastoista.');if(r)delGame(v);return}
     case'copy':{const t=JSON.stringify({players:S.players.map(strip),games:S.games.map(strip)});try{await navigator.clipboard.writeText(t);toast('Tiedot kopioitu leikepöydälle')}catch(_){const ta=$('#imp');ta.value=t;ta.select();toast('Kopioi teksti kentästä')}return}
     case'import':{try{const d=JSON.parse($('#imp').value);let n=0;for(const p of d.players||[])if(p.id&&!S.players.some(x=>x.id===p.id)){S.players.push(p);putPlayer(p)}for(const g of d.games||[])if(g.id&&g.st&&!S.games.some(x=>x.id===g.id)){S.games.push(g);putGame(g);n++}S.games.sort((a,b)=>b.ts-a.ts);saveLocal();render();toast(`Tuotu ${n} peliä`)}catch(_){toast('Varmuuskopiota ei voitu lukea')}return}
