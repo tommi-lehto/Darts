@@ -59,7 +59,7 @@ label.lbl{display:block;font-weight:800;margin:22px 0 10px;font-size:15px}
 .mode span{font-size:14px;color:var(--mute)}
 .mode[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 8px 20px rgba(47,107,255,.25)}
 .mode[aria-pressed=true] span{color:rgba(255,255,255,.85)}
-.pl{display:inline-flex;align-items:center;gap:8px}.lblr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.lblr .lnk{white-space:nowrap}.chip.pdel{border:1px dashed var(--redink,var(--red))}.chip.pdel i{font-style:normal;color:var(--redink,var(--red));font-weight:800}
+.pl{display:inline-flex;align-items:center;gap:8px}.rmbar{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 0 8px;flex-wrap:wrap}.rmbar b{color:var(--ink);letter-spacing:2px}.rmbar .ok{color:var(--green)}.rmbar .wait{color:var(--cyan)}.rjoin{margin:14px 0 0}.rmwait{display:grid;justify-items:center;gap:4px;text-align:center;padding:14px;margin:0 0 10px;border:1px dashed var(--cyan);border-radius:10px;color:var(--mute);font-size:13px}.rmwait b{font:400 44px/1 var(--disp);letter-spacing:8px;color:var(--cyan)}.rwait{margin-top:40px;text-align:center}.rwait .btn{margin-top:14px}.lblr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.lblr .lnk{white-space:nowrap;flex:none}.lblr .lbl{flex:1;min-width:0}.chip.pdel{border:1px dashed var(--redink,var(--red))}.chip.pdel i{font-style:normal;color:var(--redink,var(--red));font-weight:800}
 .pl i{font-style:normal;background:var(--red);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;font-weight:800}
 .resume{background:var(--panel2);box-shadow:inset 0 0 0 2px var(--red);color:#fff;border-radius:20px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .resume .btn{background:var(--red);color:#fff}
@@ -405,7 +405,7 @@ let S={players:[],games:[],cfg:{mode:'x01',start:501,out:'double',legs:1,fmt:'bo
 let UNDO=[],DB=null,UID=null,TTS=null,botT=null,errT=null;
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');if(d.players)S.players=d.players;if(d.games)S.games=d.games;if(d.cfg){Object.assign(S.cfg,d.cfg);if(d.cfg.ln==null){S.cfg.fmt='ft';S.cfg.ln=d.cfg.legs||1;S.cfg.sn=0}}const l=JSON.parse(localStorage.getItem(LSL)||'null');if(l&&!l.over)S.live=l}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:S.players,games:S.games,cfg:S.cfg}))}catch(e){}}
-function saveLive(){try{S.live&&!S.live.over?localStorage.setItem(LSL,JSON.stringify(S.live)):localStorage.removeItem(LSL)}catch(e){}}
+function saveLive(){rmSend();try{S.live&&!S.live.over?localStorage.setItem(LSL,JSON.stringify(S.live)):localStorage.removeItem(LSL)}catch(e){}}
 if(!S.players.length){}
 
 /* ---------- checkout routes ---------- */
@@ -458,7 +458,7 @@ function say(...ts){ts=ts.filter(Boolean);if(!S.cfg.voice||!ts.length)return;spe
   if(TTS){TTS.speak(ts.map(text=>({text,language:'en',voice:'rounded',rate:.88}))).catch(()=>{});return}
   try{if(window.speechSynthesis){speechSynthesis.cancel();for(const t of ts){const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(VO)u.voice=VO;u.rate=.85;u.pitch=.8;speechSynthesis.speak(u)}}}catch(e){}}
 let AC=null;function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
-function crowd(power=1,key){if(!S.cfg.voice)return;const ck=key&&clip(key);if(ck){playUrl(ck);return}const ac=audio();if(!ac)return;try{
+function crowd(power=1,key){rmFx('crowd',power,key);if(!S.cfg.voice)return;const ck=key&&clip(key);if(ck){playUrl(ck);return}const ac=audio();if(!ac)return;try{
   const dur=1.6+power*1.6,n=ac.sampleRate*dur,buf=ac.createBuffer(2,n,ac.sampleRate);
   for(let c=0;c<2;c++){const d=buf.getChannelData(c);let b=0;for(let i=0;i<n;i++){b=.97*b+.03*(Math.random()*2-1);d[i]=(Math.random()*2-1)*.35+b*2.2}}
   const src=ac.createBufferSource();src.buffer=buf;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.6;
@@ -515,7 +515,7 @@ function playIntro(u,max=15){return new Promise(r=>{const a=new Audio(u);let g=n
 function sayWait(t){return new Promise(r=>{if(TTS){TTS.speak(t,{language:'en',voice:'rounded',rate:.88}).then(r,r);return}
   try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(VO)u.voice=VO;u.rate=.85;u.pitch=.8;u.onend=u.onerror=()=>r();speechSynthesis.speak(u)}catch(e){r()}})}
 /* parts: [{o:[[key,...],...], t:'tts text'}]: first option whose clips all exist is played, else the text is spoken */
-async function call(parts){if(!S.cfg.voice)return;
+async function call(parts){rmFx('call',parts);if(!S.cfg.voice)return;
   const tok=++playTok;try{curA?.pause()}catch(e){}if(!parts.some(p=>p.o?.some(o=>o.includes('intro'))))introA?.fadeNow?.();try{speechSynthesis.cancel()}catch(e){}try{TTS?.stop()}catch(e){}
   speaking=Date.now()+60000;
   for(const p of parts){if(tok!==playTok)return;const seq=(p.o||[]).find(o=>o.every(clip));
@@ -524,8 +524,8 @@ async function call(parts){if(!S.cfg.voice)return;
 function remCall(L){const r=L.rem[L.cur],nm=L.players[L.cur].name;
   return route(r,3,L.cfg.out)||r<=170?{o:[['yr_'+r],['you_require','c_'+r]],t:`${nm}, you require ${words(r)}.`}:{o:[['left_'+r],[String(r),'left']],t:`${nm}, ${words(r)}.`}}
 function req(L){const r=L.rem[L.cur],nm=L.players[L.cur].name;return route(r,3,L.cfg.out)?`${nm}, you require ${words(r)}.`:`${nm}, ${words(r)}.`}
-function bigCall(t){const l=$('#layer');const d=document.createElement('div');d.className='call';d.innerHTML=`<b>${esc(t)}</b>`;l.appendChild(d);setTimeout(()=>d.remove(),1200)}
-function toast(t){const l=$('#layer');const d=document.createElement('div');d.className='toast';d.textContent=t;l.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function bigCall(t){rmFx('big',t);const l=$('#layer');const d=document.createElement('div');d.className='call';d.innerHTML=`<b>${esc(t)}</b>`;l.appendChild(d);setTimeout(()=>d.remove(),1200)}
+function toast(t){rmFx('toast',t);const l=$('#layer');const d=document.createElement('div');d.className='toast';d.textContent=t;l.appendChild(d);setTimeout(()=>d.remove(),2200)}
 
 /* ---------- modal ---------- */
 function ask(title,opts,sub=''){return new Promise(res=>{const l=$('#layer');const m=document.createElement('div');m.className='modal';
@@ -573,6 +573,7 @@ function newGame(fixed){
     if(c.dt==='fav')for(let i=0;i<list.length;i+=FAVD.length){const sh=shuffle(list.slice(i,i+FAVD.length));list.splice(i,sh.length,...sh)}
     L={...base,cfg:{dt:c.dt,dr:list.length},list,rnd:players.map(()=>0),st:players.map(()=>({darts:0,hits:0,per:{},done:false}))}}
   else L={...base,cfg:{},score:players.map(()=>27),rnd:players.map(()=>0),out:players.map(()=>false),st:players.map(()=>({score:27,hits:0,rounds:0,done:false}))};
+  if(c.mode==='x01'&&c.remote&&n===2&&!L.tm&&sbOn()&&players.every(p=>!p.bot)){const me=players.some(p=>p.id===c.rme)?c.rme:players[0].id;L.remote={code:rmCode(),host:me};L.seq=1;rmOpen(L.remote.code,me)}
   S.live=L;UNDO=[];S.typed='';S.view='game';audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${players[0].name} to throw first. Game on!`}]);saveLive();render();botCheck();
 }
 const push=()=>{UNDO.push(JSON.stringify(S.live));if(UNDO.length>80)UNDO.shift()};
@@ -599,7 +600,7 @@ function x01End(score,darts,bust,fin,coA,coH){
   }else{L.cur=nextCur(L);call([bust?{o:[['busted'],['0']],t:'No score.'}:{o:[[String(sc)]],t:callScore(sc)},remCall(L)]);if(sc===180)crowd(1.5,'ambient_180');else if(sc>=140)crowd(.8,'ambient_'+sc);else if(sc>=100)crowd(.4,'ambient_'+sc)}
   after();
 }
-function x01Dart(d,mk){
+function x01Dart(d,mk){if(rmLocked())return;
   const L=S.live,p=L.cur,out=L.cfg.out,before=L.rem[p]-L.turn.reduce((a,t)=>a+val(t),0);
   push();const a=oneDart(before,out)?1:0;L.turn.push({n:d.n,m:d.m,a,x:mk?.x,y:mk?.y});
   { /* per-target tracking: a double attempt when one dart can finish on a double; treble rate per number while scoring (over 60 left) */
@@ -612,7 +613,7 @@ function x01Dart(d,mk){
   if(L.turn.length===3)return x01End(L.rem[p]-left,3,false,false,att,0);
   after();
 }
-async function x01Sum(sc){
+async function x01Sum(sc){if(rmLocked())return;
   const L=S.live,p=L.cur,out=L.cfg.out,rem0=L.rem[p];
   if(!(sc>=0&&sc<=180)||IMPOSSIBLE.has(sc))return err();
   const left=rem0-sc;let bust=left<0||(out!=='straight'&&left===1);
@@ -685,10 +686,45 @@ function dartXY(d){if(!d.m||!d.n){const a=Math.random()*6.28;return{x:+(190*Math
   if(d.n===25){const r=d.m===2?6:20,a=Math.random()*6.28;return{x:+(r*Math.cos(a)).toFixed(1),y:+(r*Math.sin(a)).toFixed(1)}}
   const i=ORDER.indexOf(d.n),a=(-90+i*18+(Math.random()*10-5))*Math.PI/180,r=d.m===3?108:d.m===2?166:(Math.random()<.5?60:137);return{x:+(r*Math.cos(a)).toFixed(1),y:+(r*Math.sin(a)).toFixed(1)}}
 
+/* ---------- remote 1v1 (Supabase Realtime broadcast) ---------- */
+let RM=null,RQ=[],rmApplying=false;const LSR='darts.remote.v1';
+const rmCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(let i=0;i<4;i++)o+=a[rnd(a.length)];return o};
+const rmLocked=()=>!!(S.live&&S.live.remote&&!S.live.over&&(!RM||!RM.peer||S.live.players[S.live.cur].id!==RM.me));
+function rmFx(k,...a){if(RM&&!rmApplying&&S.live?.remote)RQ.push([k,a])}
+function rmNote(t){const was=rmApplying;rmApplying=true;try{toast(t)}finally{rmApplying=was}}
+function rmRaw(ev,payload){try{RM?.ch?.send({type:'broadcast',event:ev,payload})}catch(e){}}
+function rmSend(){const L=S.live;if(!RM||rmApplying||!L?.remote||L.remote.code!==RM.code)return;L.seq=(L.seq||0)+1;rmRaw('st',{live:L,fx:RQ});RQ=[]}
+function rmSave(){try{RM?localStorage.setItem(LSR,JSON.stringify({code:RM.code,me:RM.me})):localStorage.removeItem(LSR)}catch(e){}}
+function rmClose(){try{RM?.ch&&SB.removeChannel(RM.ch)}catch(e){}RM=null;RQ=[];rmSave()}
+function rmOpen(code,me){rmClose();RM={code,me,peer:false,ch:null};rmSave();
+  const ch=(window.__rmChannel||((n,o)=>SB.channel(n,o)))('darts-'+code,{config:{broadcast:{self:false},presence:{key:uid('d')}}});RM.ch=ch;
+  ch.on('broadcast',{event:'st'},({payload})=>rmRecv(payload));
+  ch.on('broadcast',{event:'hi'},({payload})=>{const L=S.live;if(L?.remote?.code===code&&(L.seq||0)>(payload?.seq||0))rmRaw('st',{live:L,fx:[]})});
+  ch.on('broadcast',{event:'quit'},({payload})=>{if(S.live?.remote?.code===code&&!S.live.over){rmClose();S.live=null;saveLive();S.view='play';render();rmNote('Vastustaja lopetti etäpelin')}});
+  ch.on('presence',{event:'sync'},()=>{if(RM?.ch!==ch)return;const n=Object.keys(ch.presenceState()||{}).length,was=RM.peer;RM.peer=n>1;if(was!==RM.peer){if(RM.peer&&S.live?.remote)rmRaw('hi',{seq:S.live.seq||0});if(S.view==='game')render();if(was&&!RM.peer&&S.live&&!S.live.over)rmNote('Yhteys vastustajaan katkesi')}});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track({me:me||'?'});rmRaw('hi',{seq:S.live?.remote?.code===code?S.live.seq||0:0})}})}
+function rmJoin(code){if(!sbOn()){toast('Kirjaudu ensin porukkaan');return}if(S.live&&!S.live.over){toast('Lopeta ensin kesken oleva peli');return}rmOpen(code,null);S.view='rwait';render();
+  setTimeout(()=>{if(RM?.code===code&&!RM.me&&S.view==='rwait'){rmNote('Peliä ei löytynyt. Tarkista koodi.')}},8000)}
+function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.code)return;const L=S.live,first=!L||L.id!==nl.id;
+  if(!first&&(nl.seq||0)<=(L.seq||0))return;
+  rmApplying=true;try{
+    if(!RM.me){RM.me=nl.players.find(p=>p.id!==nl.remote.host)?.id;rmSave()}
+    const wasOver=!first&&L.over;S.live=nl;UNDO=[];S.typed='';if(S.view==='rwait'||first)S.view='game';
+    if(nl.over&&!wasOver){const rec=recOf(nl);rec.synced=true;S.games=S.games.filter(g=>g.id!==rec.id);S.games.unshift(rec);nl.players.forEach(p=>{if(!S.players.some(x=>x.id===p.id))S.players.push({...p,synced:true})});saveLocal()}
+    saveLive();render();
+    if(first){audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${nl.players[nl.cur].name} to throw first. Game on!`}])}
+    else for(const[k,a]of pl.fx||[]){if(k==='call')call(...a);else if(k==='crowd')crowd(...a);else if(k==='big')bigCall(...a);else if(k==='toast')toast(...a)}
+  }finally{rmApplying=false}}
+function rmResume(){if(RM)return;let d=null;try{d=JSON.parse(localStorage.getItem(LSR)||'null')}catch(e){}if(!d)return;
+  if(S.live?.remote?.code===d.code&&!S.live.over){rmOpen(d.code,d.me);if(S.view!=='game'){S.view='game';render()}}else{try{localStorage.removeItem(LSR)}catch(e){}}}
+function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b>${mine?` · sinä: ${esc(mine.name)}`:''}</span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan vastustajaa…'}</span></div>`}
+function vRwait(){return`<div class="wrap"><div class="card rwait"><h2>Liitytään etäpeliin ${esc(RM?.code||'')}</h2><p class="muted">Odotetaan pelin tietoja vastustajalta. Vastustajan sovelluksen pitää olla auki.</p><button class="btn alt" data-act="rcancel">Peruuta</button></div></div>`}
+
 /* finish & records */
+function recOf(L){return{id:L.id,ts:L.endTs||(L.endTs=Date.now()),mode:L.mode,cfg:L.cfg,players:L.players,winner:L.players[L.winner]?.id||null,st:L.st,legs:L.legs||null,sets:L.cfg.sets?L.sets:null}}
 function finish(){
   const L=S.live;L.over=true;L.turn=[];clearTimeout(botT);
-  const rec={id:L.id,ts:Date.now(),mode:L.mode,cfg:L.cfg,players:L.players,winner:L.players[L.winner]?.id||null,st:L.st,legs:L.legs||null,sets:L.cfg.sets?L.sets:null};
+  const rec=recOf(L);
   const t=S.cfg.tour;if(L.tm&&t){const m=t.rounds[L.tm.r]?.[L.tm.i];const w=L.players[L.winner]?.id;if(m&&w&&!m.w&&[m.a,m.b].includes(w)){m.w=w;m.g=L.id}}
   S.games=S.games.filter(g=>g.id!==rec.id);S.games.unshift(rec);
   L.players.forEach(p=>{if(!S.players.some(x=>x.id===p.id))S.players.push(p)});
@@ -715,7 +751,7 @@ async function initSb(){try{
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sbOn())sbSync()});
 }catch(e){sbState='err';if(S.view!=='game')render()}}
 async function sbAfterLogin(){try{const{data,error}=await SB.from('members').select('user_id').eq('user_id',SBU.id).maybeSingle();if(error)throw error;
-  sbState=data?'in':'join';if(S.view!=='game')render();if(data)sbSync()}catch(e){sbState='join';if(S.view!=='game')render()}}
+  sbState=data?'in':'join';if(S.view!=='game')render();if(data){sbSync();rmResume()}}catch(e){sbState='join';if(S.view!=='game')render()}}
 let sbPw='';
 async function sbLogin(mode='in'){const em=($('#em')?.value||'').trim(),pw=$('#pw')?.value||'';sbMail=em;sbPw=pw;if(!/^\S+@\S+\.\S+$/.test(em)){toast('Kirjoita sähköpostiosoite');return}
   if(mode==='link'){sbBusy=true;render();let error=null;try{({error}=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}))}catch(e){error=e}sbBusy=false;
@@ -727,7 +763,7 @@ async function sbLogin(mode='in'){const em=($('#em')?.value||'').trim(),pw=$('#p
   if(mode==='up'&&!data?.session){toast('Tunnus luotu, mutta vaatii sähköpostivahvistuksen');render();return}
   sbPw='';render()}
 async function sbJoin(){const c=($('#jc')?.value||'').trim();if(!c)return;let data=null,error=null;try{({data,error}=await SB.rpc('join_group',{code:c}))}catch(e){error=e}
-  if(error||!data){toast('Koodi ei kelpaa');return}sbState='in';toast('Tervetuloa porukkaan!');render();sbSync()}
+  if(error||!data){toast('Koodi ei kelpaa');return}sbState='in';toast('Tervetuloa porukkaan!');render();sbSync();rmResume()}
 async function sbOut(){await SB.auth.signOut();SBU=null;sbState='out';render()}
 const snapOf=rows=>({docs:rows.map(r=>({id:r.id,data:()=>r.v})),metadata:{fromCache:false}});
 let sbSyncing=false;
@@ -760,7 +796,7 @@ function applySkin(){const k=S.cfg.skin||'arena',r=document.documentElement;if(k
 function render(){applySkin();
   for(const v of ['play','stats','hist'])$('#nav-'+v).setAttribute('aria-current',(S.view===v||(v==='play'&&S.view==='game'))?'page':'false');
   document.body.classList.toggle('ingame',S.view==='game'&&!!S.live);
-  const m=$('#main');m.innerHTML=S.view==='game'&&S.live?vGame():S.view==='stats'?vStats():S.view==='hist'?vHist():vPlay();
+  const m=$('#main');m.innerHTML=S.view==='rwait'?vRwait():S.view==='game'&&S.live?vGame():S.view==='stats'?vStats():S.view==='hist'?vHist():vPlay();
   if(S.view==='stats')drawChart();
 }
 const chip=(act,v,on,txt,extra='')=>`<button class="chip" data-act="${act}" data-v="${esc(v)}" aria-pressed="${!!on}" ${extra}>${txt}</button>`;
@@ -784,6 +820,7 @@ function vPlay(){
   const hid=c.hid||[],plist=S.players.filter(p=>(botOK||!p.bot)&&!hid.includes(p.id));
   return`<div class="wrap"><div class="setup"><div>
   <h2>Uusi peli</h2>${sbCard()}
+  ${sbOn()&&!(L&&!L.over)?`<form class="card rjoin" id="rjf"><b>Liity etäpeliin</b><div class="row" style="margin-top:8px"><input id="rjc" placeholder="Pelikoodi" maxlength="6" autocomplete="off" autocapitalize="characters" style="flex:1 1 120px;text-transform:uppercase"><button class="btn alt" type="submit">Liity</button></div></form>`:''}
   ${L&&!L.over?`<div class="resume"><div style="margin-right:auto"><b>Peli kesken</b> · ${esc(MODES[L.mode].n)} · ${L.players.map(p=>esc(p.name)).join(', ')}</div><button class="btn" data-act="resume">Jatka peliä</button></div>`:''}
   <label class="lbl">Pelimuoto</label>
   <div class="modes">${Object.entries(MODES).map(([k,v])=>`<button class="mode" data-act="mode" data-v="${k}" aria-pressed="${c.mode===k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>
@@ -801,6 +838,8 @@ function vPlay(){
   <form class="row" id="addf" style="margin-top:10px"><input id="np" placeholder="Uuden pelaajan nimi" maxlength="24" autocomplete="off" style="flex:1 1 180px"><button class="btn alt" type="submit">Lisää</button></form>
   ${botOK?`<div class="row" style="margin-top:8px"><select id="bl" aria-label="Botin taso">${[1,2,3,4,5].map(l=>`<option value="${l}" ${l===3?'selected':''}>Botti taso ${l} (ka ${LVL[l]})</option>`).join('')}</select><button class="btn alt" data-act="addbot">Lisää botti</button></div>`:''}
   ${c.sel.length>1?`<label class="lbl">Aloittaja</label><div class="row">${chip('draw',1,c.draw,'Arvonta')}${chip('draw',0,!c.draw,'Valittu järjestys')}</div>`:''}
+  ${c.mode==='x01'&&sbOn()&&plist.filter(p=>c.sel.includes(p.id)&&!p.bot).length===2&&c.sel.length===2?`<label class="lbl">Pelipaikka</label><div class="row">${chip('remote',0,!c.remote,'Samalla laitteella')}${chip('remote',1,!!c.remote,'Etäpeli')}</div>
+  ${c.remote?`<label class="lbl">Kumpi olet sinä?</label><div class="row">${c.sel.map(id=>chip('rme',id,(c.sel.includes(c.rme)?c.rme:c.sel[0])===id,esc(pName(id)))).join('')}</div><p class="muted small" style="margin:8px 0 0">Saat pelikoodin, jonka vastustaja syöttää omalla puhelimellaan kohtaan Liity etäpeliin. Kumpikin merkitsee omat heittonsa.</p>`:''}`:''}
   ${tourCard()}
   <div style="margin-top:24px"><button class="btn big" data-act="go" id="startb">Aloita peli</button></div>
   <div class="card" style="margin-top:28px"><h3>Ulkoasu</h3><div class="skins" style="margin-top:12px">${SKINS.map(([k,n,g])=>`<button class="skin" data-act="skin" data-v="${k}" aria-pressed="${(c.skin||'arena')===k}"><i style="background:${g}"></i>${n}</button>`).join('')}</div></div>
@@ -824,7 +863,7 @@ const ALLN=Array.from({length:20},(_,i)=>i+1);
 const INP={sum:['Summa',IC.keys],pad:['Tikat',IC.grid],board:['Taulu',IC.board]};
 function inMode(L){const c=S.cfg.input;if(L.mode==='bob')return'bob';if(L.mode==='dbl')return'dbl';if(L.mode!=='x01'&&c==='sum')return'pad';if(c==='sum'&&L.turn.length)return'pad';return c}
 function vGame(){
-  const L=S.live,c=S.cfg,p=L.cur,ps=L.players,bot=!!ps[p].bot&&!L.over,im=inMode(L);
+  const L=S.live,c=S.cfg,p=L.cur,ps=L.players,bot=(!!ps[p].bot||rmLocked())&&!L.over,im=inMode(L);
   const tsum=L.turn.reduce((a,t)=>a+val(t),0);
   const outN={double:'tupla ulos',master:'master ulos',straight:'suora ulos'};
   const lin=L.mode==='x01'?L.legs.reduce((a,x)=>a+x,0)+1:0,title=L.mode==='x01'?(L.cfg.sets?`${L.cfg.start} · Setti ${L.set} · Legi ${lin}`:L.cfg.legs>1?`${L.cfg.start} · Legi ${L.leg} · ${L.cfg.fmt==='bo'?'Bo'+L.cfg.ln:'Ft'+(L.cfg.ln||L.cfg.legs)}`:`${L.cfg.start} · ${outN[L.cfg.out]}`):MODES[L.mode].n;
@@ -842,7 +881,7 @@ function vGame(){
     else{big=L.score[i];rows=[['Kohde',L.out[i]?(L.score[i]>0?'valmis':'putosi'):tn(i)],['Viimeisin',L.log[i][0]||'–']]}
     return`<div class="pcol ${i===p&&!L.over?'on':''}"><div class="pn"><span class="av">${esc((q.name[0]||'?').toUpperCase())}</span><span class="nm">${esc(q.name)}</span></div>
      <div class="pb"><span class="pbig">${big}</span>${badge}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`};
-  let gl=`<div class="panel n${Math.min(ps.length,5)}">${ps.map(col).join('')}</div>`;
+  let gl=(L.remote?rmBar(L):'')+`<div class="panel n${Math.min(ps.length,5)}">${ps.map(col).join('')}</div>`;
   if(L.mode==='cricket'){const mk=v=>v>=3?'Ⓧ':v===2?'✕':v===1?'╱':'';
     const h=Math.ceil(ps.length/2),cell=i=>`<td class="${L.marks[i][n0]>=3?'cl':''} ${i===p?'on':''}">${mk(L.marks[i][n0])}</td>`;let n0;
     gl+=`<table class="crt"><tbody>${CN.map(n=>{n0=n;const all=L.marks.every(m=>m[n]>=3);return`<tr style="${all?'opacity:.3':''}">${ps.slice(0,h).map((q,i)=>cell(i)).join('')}<th>${n===25?'B':n}</th>${ps.slice(h).map((q,i)=>cell(i+h)).join('')}</tr>`}).join('')}</tbody></table>`}
@@ -851,7 +890,7 @@ function vGame(){
   else if(L.mode==='atc'){hl={n:L.tgt[p],m:1};hint=`<b class="d">${tl(L.tgt[p])}</b>`}
   else if(L.mode==='bob')hint=`<b class="d">${tn(p)}</b>`;
   else if(L.mode==='dbl')hint=`<b class="d">${dN(L.list[L.rnd[p]])}</b>`;
-  gl+=L.over?'':`<div class="ban"><span>${bot?esc(ps[p].name)+' heittää':'Vuorossa '+esc(ps[p].name)}</span><span class="rt">${hint}</span></div>`;
+  gl+=L.over?'':`<div class="ban"><span>${L.remote&&!RM?.peer?'Odotetaan vastustajaa':bot?esc(ps[p].name)+' heittää':'Vuorossa '+esc(ps[p].name)}</span><span class="rt">${hint}</span></div>`;
   let ia='';
   const slots=`${[0,1,2].map(i=>{const t=L.turn[i];return`<span class="sl ${t?'f':''}">${t?lab(t):''}</span>`}).join('')}`;
   const sw=L.mode==='bob'?'':`<span class="sw" aria-hidden="true">${INP[im]?.[1]||''}</span>`;
@@ -879,7 +918,7 @@ function vOver(){
    :L.mode==='cricket'?[['MPR',i=>f1(metric(L,i,'mpr'))],['Pisteet',i=>L.pts[i]]]:L.mode==='atc'?[['Tikkoja',i=>L.st[i].darts],['Osuma %',i=>f0(L.st[i].hits/Math.max(1,L.st[i].darts)*100)]]:L.mode==='dbl'?[['Osumat',i=>`${L.st[i].hits}/${L.st[i].darts}`],['Osuma %',i=>f0(metric(L,i,'dhit'))]]:[['Pisteet',i=>L.st[i].score],['Osuma %',i=>f0(metric(L,i,'bobh'))]];
   return`<div class="over"><p class="small sub" style="margin:0">Peli päättyi</p><h2>${L.players.length>1?esc(w?.name||'')+' voitti':'Hyvin heitetty!'}</h2>
   <table><thead><tr><th>Pelaaja</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.players.map((q,i)=>`<tr><td>${esc(q.name)}</td>${cols.map(c=>`<td>${c[1](i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-  ${tourBtns(L)}<div class="row"><button class="btn ${L.tm&&S.cfg.tour?'alt':''}" data-act="again">Uusintapeli</button><button class="btn alt" data-act="tostats">Katso kehitys</button></div></div>`;
+  ${tourBtns(L)}<div class="row"><button class="btn ${L.tm&&S.cfg.tour?'alt':''}" data-act="again">${L.remote?'Uusi etäpeli':'Uusintapeli'}</button><button class="btn alt" data-act="tostats">Katso kehitys</button></div></div>`;
 }
 function tourBtns(L){const t=S.cfg.tour;if(!L.tm||!t)return'';const r=tourCur(t),i=tourNext(t);
   if(i>=0)return`<div class="row" style="margin-bottom:10px"><button class="btn" data-act="tplay" data-v="${i}">Seuraava ottelu: ${esc(pName(r[i].a))} vs ${esc(pName(r[i].b))}</button></div>`;
@@ -1006,7 +1045,7 @@ function typeKey(v){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');
   const bd=e.target.closest('#bd');
-  if(!b&&bd&&S.view==='game'&&S.live&&!S.live.over&&!S.live.players[S.live.cur].bot&&S.live.mode!=='bob'&&S.live.mode!=='dbl'){
+  if(!b&&bd&&S.view==='game'&&S.live&&!S.live.over&&!S.live.players[S.live.cur].bot&&!rmLocked()&&S.live.mode!=='bob'&&S.live.mode!=='dbl'){
     const r=bd.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*420-210,y=(e.clientY-r.top)/r.height*420-210,d=hitAt(x,y),mk={x:+x.toFixed(1),y:+y.toFixed(1)};
     ({x01:x01Dart,cricket:crDart,atc:atcDart})[S.live.mode](d,mk);return}
   if(!b)return;const a=b.dataset.act,v=b.dataset.v,c=S.cfg;
@@ -1032,7 +1071,7 @@ document.addEventListener('click',async e=>{
     case'itest':{const v=S.cfg.voice;S.cfg.voice=true;audio();call([{o:[['intro']]},{o:[['gameon']],t:'Game on!'}]);S.cfg.voice=v;return}
     case'voice':c.voice=!c.voice;if(c.voice){audio();call([{o:[['gameon']],t:'Game on!'}])}break;
     case'undo':undo();return;
-    case'quit':{if(S.live.over){S.live=null;saveLive();S.view='play';break}const r=await ask('Lopetetaanko peli?',[{l:'Lopeta',v:1,p:1}],'Keskeneräistä peliä ei tallenneta tilastoihin.');if(!r)return;clearTimeout(botT);S.live=null;saveLive();S.view='play';break}
+    case'quit':{if(S.live.over){if(S.live.remote)rmClose();S.live=null;saveLive();S.view='play';break}const r=await ask('Lopetetaanko peli?',[{l:'Lopeta',v:1,p:1}],S.live.remote?'Etäpeli päättyy myös vastustajalta, eikä sitä tallenneta tilastoihin.':'Keskeneräistä peliä ei tallenneta tilastoihin.');if(!r)return;clearTimeout(botT);if(S.live.remote){rmRaw('quit',{id:S.live.id});rmClose()}S.live=null;saveLive();S.view='play';break}
     case'k':typeKey(v);return;
     case'q':S.typed=v;typeKey('ok');return;
     case'miss':({x01:x01Dart,cricket:crDart,atc:atcDart})[S.live.mode]({n:0,m:0});return;
@@ -1040,12 +1079,12 @@ document.addEventListener('click',async e=>{
     case'bob':bobHits(+v);return;
     case'dblh':dblHits(+v);return;
     case'dt':c.dt=v;break;case'sbout':sbOut();return;case'sbagain':sbState='out';break;case'sbup':sbLogin('up');return;case'sbpw':{const pw=prompt('Uusi salasana (vähintään 6 merkkiä):');if(pw==null)return;if(pw.length<6){toast('Salasanassa pitää olla vähintään 6 merkkiä');return}let error=null;try{({error}=await SB.auth.updateUser({password:pw}))}catch(e){error=e}toast(error?'Salasanan asetus epäonnistui: '+(error.message||''):'Salasana asetettu. Voit nyt kirjautua sillä millä laitteella tahansa.');return}case'sblink':sbLogin('link');return;case'skin':c.skin=v;break;case'dr':c.dr=+v;break;
-    case'again':{const L=S.live;c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
+    case'again':{const L=S.live;if(L.remote){rmClose();S.live=null;saveLive();S.view='play';c.remote=true;break}c.mode=L.mode;if(L.mode==='x01')Object.assign(c,{start:L.cfg.start,out:L.cfg.out,fmt:L.cfg.fmt||'ft',ln:L.cfg.ln||L.cfg.legs,sn:L.cfg.sn||0});c.tm=null;c.sel=[...L.players.slice(1),L.players[0]].map(p=>p.id).filter(id=>S.players.some(p=>p.id===id));saveLocal();newGame();return}
     case'tostats':S.statP=S.live.players.find(p=>!p.bot)?.id||S.statP;S.statM=S.live.mode;S.live=null;saveLive();S.view='stats';break;
     case'sp':S.statP=v;break;case'cmp':S.cmpP=v||null;break;case'sm':S.statM=v;break;case'met':S.metric=v;break;
     case'sbpush':{if(!sbOn())return;sbErr='';toast('Lähetetään…');for(const p of S.players.filter(x=>!x.synced))await putPlayer(p);for(const g of S.games.filter(x=>!x.synced))await putGame(g);await sbSync();render();
       const un=S.games.filter(g=>!g.synced).length;toast(un?`${un} peliä jäi lähettämättä${sbErr?': '+sbErr:''}`:`Valmis: porukassa ${sbCount} peliä`);return}
-    case'pedit':S.pEdit=!S.pEdit;break;
+    case'rcancel':rmClose();S.view='play';break;case'remote':c.remote=v==='1';break;case'rme':c.rme=v;break;case'pedit':S.pEdit=!S.pEdit;break;
     case'delp':{const p=S.players.find(x=>x.id===v);if(!p)return;const has=S.games.some(g=>g.players.some(q=>q.id===v));
       const act=await ask(p.name,[{l:'Muuta nimeä',v:'ren',p:1},{l:'Poista',v:'del'}]);if(!act)return;
       if(act==='ren'){const n=(prompt('Uusi nimi:',p.name)||'').trim().slice(0,24);if(!n||n===p.name)return;
@@ -1067,10 +1106,10 @@ document.addEventListener('click',async e=>{
   saveLocal();render();
 });
 document.addEventListener('change',e=>{if(e.target.id==='vp'&&e.target.files?.length)importPack([...e.target.files]);if(e.target.id==='vi'&&e.target.files?.[0])setIntro(e.target.files[0])});
-document.addEventListener('submit',e=>{if(e.target.id==='emf'){e.preventDefault();sbLogin();return}if(e.target.id==='jcf'){e.preventDefault();sbJoin();return}if(e.target.id!=='addf')return;e.preventDefault();const n=$('#np').value.trim();if(!n)return;const ex=S.players.find(x=>!x.bot&&x.name.toLowerCase()===n.toLowerCase());if(ex){if(S.cfg.hid)S.cfg.hid=S.cfg.hid.filter(x=>x!==ex.id);if(!S.cfg.sel.includes(ex.id)&&S.cfg.sel.length<8)S.cfg.sel.push(ex.id);saveLocal();render();toast(`${ex.name} valittu`);return}const p={id:uid('p'),name:n.slice(0,24)};S.players.push(p);if(S.cfg.sel.length<8)S.cfg.sel.push(p.id);saveLocal();putPlayer(p);render();$('#np')?.focus()});
+document.addEventListener('submit',e=>{if(e.target.id==='rjf'){e.preventDefault();const k=($('#rjc')?.value||'').trim().toUpperCase();if(k.length<4){toast('Kirjoita pelikoodi');return}rmJoin(k);return}if(e.target.id==='emf'){e.preventDefault();sbLogin();return}if(e.target.id==='jcf'){e.preventDefault();sbJoin();return}if(e.target.id!=='addf')return;e.preventDefault();const n=$('#np').value.trim();if(!n)return;const ex=S.players.find(x=>!x.bot&&x.name.toLowerCase()===n.toLowerCase());if(ex){if(S.cfg.hid)S.cfg.hid=S.cfg.hid.filter(x=>x!==ex.id);if(!S.cfg.sel.includes(ex.id)&&S.cfg.sel.length<8)S.cfg.sel.push(ex.id);saveLocal();render();toast(`${ex.name} valittu`);return}const p={id:uid('p'),name:n.slice(0,24)};S.players.push(p);if(S.cfg.sel.length<8)S.cfg.sel.push(p.id);saveLocal();putPlayer(p);render();$('#np')?.focus()});
 document.addEventListener('keydown',e=>{
   if(S.view!=='game'||!S.live||S.live.over||e.target.closest('input,textarea,select')||$('.modal'))return;
-  const L=S.live;if(L.players[L.cur].bot)return;
+  const L=S.live;if(L.players[L.cur].bot||rmLocked())return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
   if(inMode(L)==='sum'){if(/^\d$/.test(e.key))typeKey(e.key);else if(e.key==='Backspace')typeKey('del');else if(e.key==='Enter'){e.preventDefault();typeKey('ok')}}
   else if(L.mode==='bob'&&/^[0-3]$/.test(e.key))bobHits(+e.key);
