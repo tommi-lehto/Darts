@@ -573,7 +573,7 @@ function newGame(fixed){
     if(c.dt==='fav')for(let i=0;i<list.length;i+=FAVD.length){const sh=shuffle(list.slice(i,i+FAVD.length));list.splice(i,sh.length,...sh)}
     L={...base,cfg:{dt:c.dt,dr:list.length},list,rnd:players.map(()=>0),st:players.map(()=>({darts:0,hits:0,per:{},done:false}))}}
   else L={...base,cfg:{},score:players.map(()=>27),rnd:players.map(()=>0),out:players.map(()=>false),st:players.map(()=>({score:27,hits:0,rounds:0,done:false}))};
-  if(c.mode==='x01'&&c.remote&&n===2&&!L.tm&&sbOn()&&players.every(p=>!p.bot)){const me=players.some(p=>p.id===c.rme)?c.rme:(c.sel.find(id=>players.some(p=>p.id===id))||players[0].id);L.remote={code:rmCode(),host:me};L.seq=1;rmOpen(L.remote.code,me)}
+  if(c.remote&&(n===1||(n===2&&c.mode==='x01'))&&!L.tm&&sbOn()&&players.every(p=>!p.bot)){const me=players.some(p=>p.id===c.rme)?c.rme:(c.sel.find(id=>players.some(p=>p.id===id))||players[0].id);L.remote={code:rmCode(),host:me};L.seq=1;rmOpen(L.remote.code,me)}
   S.live=L;UNDO=[];S.typed='';S.view='game';audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${players[0].name} to throw first. Game on!`}]);saveLive();render();botCheck();
 }
 const push=()=>{UNDO.push(JSON.stringify(S.live));if(UNDO.length>80)UNDO.shift()};
@@ -690,7 +690,7 @@ function dartXY(d){if(!d.m||!d.n){const a=Math.random()*6.28;return{x:+(190*Math
 /* ---------- remote 1v1 (Supabase Realtime broadcast) ---------- */
 let RM=null,RQ=[],rmApplying=false;const LSR='darts.remote.v1';
 const rmCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(let i=0;i<4;i++)o+=a[rnd(a.length)];return o};
-const rmLocked=()=>!!(S.live&&S.live.remote&&!S.live.over&&(!RM||RM.spec||!RM.peer||S.live.players[S.live.cur].id!==RM.me));
+const rmLocked=()=>!!(S.live&&S.live.remote&&!S.live.over&&(!RM||RM.spec||(!RM.peer&&S.live.players.length>1)||S.live.players[S.live.cur].id!==RM.me));
 function rmFx(k,...a){if(RM&&!rmApplying&&S.live?.remote)RQ.push([k,a])}
 function rmNote(t){const was=rmApplying;rmApplying=true;try{toast(t)}finally{rmApplying=was}}
 function rmRaw(ev,payload){try{RM?.ch?.send({type:'broadcast',event:ev,payload})}catch(e){}}
@@ -712,6 +712,7 @@ function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.c
   if(RM.cam){const had=!!RM.names;RM.names=nl.players;if(!had&&S.view==='rcam')render();return}const L=S.live,first=!L||L.id!==nl.id;
   if(!first&&(nl.seq||0)<=(L.seq||0))return;
   rmApplying=true;try{
+    if(!RM.me&&!RM.spec&&nl.players.length===1){RM.spec=true;rmTrack()}
     if(!RM.me&&!RM.spec){RM.me=nl.players.find(p=>p.id!==nl.remote.host)?.id;rmSave();rmTrack()}
     const wasOver=!first&&L.over;S.live=nl;UNDO=[];S.typed='';if(S.view==='rwait'||first)S.view='game';
     if(nl.over&&!wasOver){const rec=recOf(nl);rec.synced=true;S.games=S.games.filter(g=>g.id!==rec.id);S.games.unshift(rec);nl.players.forEach(p=>{if(!S.players.some(x=>x.id===p.id))S.players.push({...p,synced:true})});saveLocal()}
@@ -721,7 +722,7 @@ function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.c
   }finally{rmApplying=false}}
 function rmResume(){if(RM)return;let d=null;try{d=JSON.parse(localStorage.getItem(LSR)||'null')}catch(e){}if(!d)return;
   if(S.live?.remote?.code===d.code&&!S.live.over){rmOpen(d.code,d.me);if(S.view!=='game'){S.view='game';render()}}else{try{localStorage.removeItem(LSR)}catch(e){}}}
-function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmrow"><div><div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b>${RM?.spec?' · katsoja':mine?` · sinä: ${esc(mine.name)}`:''}${(()=>{const n=Object.values(RM?.pres||{}).filter(x=>x.spec).length+(RM?.spec?1:0);return n?` · ${n} ${n===1?'katsoja':'katsojaa'} paikalla`:''})()}</span><span class="${RM?.peer?'ok':'wait'}">${!RM?'Ei yhteyttä':RM.peer?'● Yhteys':'Odotetaan…'}</span></div>${RM&&!RM.spec?rtcBtns():''}</div><div id="vslot"></div></div>`}
+function rmBar(L){const me=RM?.me,mine=L.players.find(p=>p.id===me);if(RM&&!RM.peer&&!L.over&&RM.me===L.remote.host&&L.players.length>1&&!(L.seq>2))return`<div class="rmwait"><span>Pelikoodi</span><b>${esc(L.remote.code)}</b><span>Anna koodi vastustajalle. Hän valitsee omalla puhelimellaan Liity etäpeliin.</span></div>`;return`<div class="rmrow"><div><div class="rmbar"><span>Etäpeli <b>${esc(L.remote.code)}</b>${RM?.spec?' · katsoja':mine?` · sinä: ${esc(mine.name)}`:''}${(()=>{const n=Object.values(RM?.pres||{}).filter(x=>x.spec).length+(RM?.spec?1:0);return n?` · ${n} ${n===1?'katsoja':'katsojaa'} paikalla`:''})()}</span><span class="${RM?.peer||L.players.length===1&&RM?'ok':'wait'}">${!RM?'Ei yhteyttä':L.players.length===1?(RM.spec?'● Yhteys':'Katsojille auki'):RM.peer?'● Yhteys':'Odotetaan…'}</span></div>${RM&&!RM.spec?rtcBtns():''}</div><div id="vslot"></div></div>`}
 function vRcam(){const n=RM?.names,me=RM?.me;return`<div class="wrap"><div class="card rwait"><h2>Kamera · peli ${esc(RM?.code||'')}</h2>
   ${!n?'<p class="muted">Haetaan pelin tietoja. Pelaajien sovellusten pitää olla auki.</p>':`<p class="muted">Kenen taulua tämä laite kuvaa?</p><div class="row" style="justify-content:center">${n.map(p=>chip('rcme',p.id,me===p.id,esc(p.name))).join('')}</div>`}
   ${me?`<p class="muted small" style="margin-top:14px">Aseta laite niin, että kamera osoittaa tauluun. Kuva näkyy vastustajalla.</p>${rtcBtns()}`:''}
@@ -923,8 +924,10 @@ function vPlay(){
   <form class="row" id="addf" style="margin-top:10px"><input id="np" placeholder="Uuden pelaajan nimi" maxlength="24" autocomplete="off" style="flex:1 1 180px"><button class="btn alt" type="submit">Lisää</button></form>
   ${botOK?`<div class="row" style="margin-top:8px"><select id="bl" aria-label="Botin taso">${[1,2,3,4,5].map(l=>`<option value="${l}" ${l===3?'selected':''}>Botti taso ${l} (ka ${LVL[l]})</option>`).join('')}</select><button class="btn alt" data-act="addbot">Lisää botti</button></div>`:''}
   ${c.sel.length>1?`<label class="lbl">Aloittaja</label><div class="row">${chip('draw',1,c.draw,'Arvonta')}${chip('draw',0,!c.draw,'Valittu järjestys')}</div>`:''}
-  ${c.mode==='x01'&&sbOn()&&plist.filter(p=>c.sel.includes(p.id)&&!p.bot).length===2&&c.sel.length===2?`<label class="lbl">Pelipaikka</label><div class="row">${chip('remote',0,!c.remote,'Samalla laitteella')}${chip('remote',1,!!c.remote,'Etäpeli')}</div>
-  ${c.remote?`<label class="lbl">Kumpi olet sinä?</label><div class="row">${c.sel.map(id=>chip('rme',id,(c.sel.includes(c.rme)?c.rme:c.sel[0])===id,esc(pName(id)))).join('')}</div><p class="muted small" style="margin:8px 0 0">Saat pelikoodin, jonka vastustaja syöttää omalla puhelimellaan kohtaan Liity etäpeliin. Kumpikin merkitsee omat heittonsa.</p>`:''}`:''}
+  ${(()=>{const hs=c.sel.filter(id=>plist.some(p=>p.id===id&&!p.bot)),solo=c.sel.length===1&&hs.length===1,duo=c.mode==='x01'&&c.sel.length===2&&hs.length===2;if(!sbOn()||!(solo||duo))return'';
+    return`<label class="lbl">Pelipaikka</label><div class="row">${chip('remote',0,!c.remote,solo?'Vain tällä laitteella':'Samalla laitteella')}${chip('remote',1,!!c.remote,solo?'Katsojat mukaan':'Etäpeli')}</div>
+    ${c.remote&&duo?`<label class="lbl">Kumpi olet sinä?</label><div class="row">${c.sel.map(id=>chip('rme',id,(c.sel.includes(c.rme)?c.rme:c.sel[0])===id,esc(pName(id)))).join('')}</div><p class="muted small" style="margin:8px 0 0">Saat pelikoodin, jonka vastustaja syöttää omalla puhelimellaan kohtaan Liity etäpeliin. Kumpikin merkitsee omat heittonsa.</p>`:''}
+    ${c.remote&&solo?`<p class="muted small" style="margin:8px 0 0">Saat pelikoodin, jolla kaverit voivat katsoa peliäsi ja videokuvaasi omilla laitteillaan (Liity etäpeliin → katsojana).</p>`:''}`})()}
   ${tourCard()}
   <div style="margin-top:24px"><button class="btn big" data-act="go" id="startb">Aloita peli</button></div>
   <div class="card" style="margin-top:28px"><h3>Ulkoasu</h3><div class="skins" style="margin-top:12px">${SKINS.map(([k,n,g])=>`<button class="skin" data-act="skin" data-v="${k}" aria-pressed="${(c.skin||'arena')===k}"><i style="background:${g}"></i>${n}</button>`).join('')}</div></div>
@@ -975,7 +978,7 @@ function vGame(){
   else if(L.mode==='atc'){hl={n:L.tgt[p],m:1};hint=`<b class="d">${tl(L.tgt[p])}</b>`}
   else if(L.mode==='bob')hint=`<b class="d">${tn(p)}</b>`;
   else if(L.mode==='dbl')hint=`<b class="d">${dN(L.list[L.rnd[p]])}</b>`;
-  gl+=L.over?'':`<div class="ban"><span>${L.remote&&!RM?.peer?'Odotetaan vastustajaa':bot?esc(ps[p].name)+' heittää':'Vuorossa '+esc(ps[p].name)}</span><span class="rt">${hint}</span></div>`;
+  gl+=L.over?'':`<div class="ban"><span>${L.remote&&!RM?.peer&&ps.length>1?'Odotetaan vastustajaa':bot?esc(ps[p].name)+' heittää':'Vuorossa '+esc(ps[p].name)}</span><span class="rt">${hint}</span></div>`;
   let ia='';
   const slots=`${[0,1,2].map(i=>{const t=L.turn[i];return`<span class="sl ${t?'f':''}">${t?lab(t):''}</span>`}).join('')}`;
   const sw=L.mode==='bob'?'':`<span class="sw" aria-hidden="true">${INP[im]?.[1]||''}</span>`;
