@@ -579,7 +579,7 @@ function newGame(fixed){
   S.live=L;UNDO=[];S.typed='';S.view='game';audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${players[0].name} to throw first. Game on!`}]);saveLive();render();botCheck();
 }
 const push=()=>{UNDO.push(JSON.stringify(S.live));if(UNDO.length>80)UNDO.shift()};
-function undo(){clearTimeout(botT);if(!UNDO.length)return;let s;do{s=JSON.parse(UNDO.pop())}while(UNDO.length&&s.players[s.cur].bot);S.live=s;S.typed='';saveLive();render();botCheck()}
+function undo(){clearTimeout(botT);if(!UNDO.length)return;if(S.live?.remote&&RM?.spec)return;const sq=S.live?.seq||0;let s;do{s=JSON.parse(UNDO.pop())}while(UNDO.length&&s.players[s.cur].bot);if(s.remote){s.seq=Math.max(s.seq||0,sq);rmUndo=true}S.live=s;S.typed='';saveLive();render();botCheck()}
 function nextCur(L,skip){const n=L.players.length;for(let i=1;i<=n;i++){const j=(L.cur+i)%n;if(!skip||!skip(j))return j}return L.cur}
 
 /* X01 */
@@ -696,7 +696,7 @@ const rmLocked=()=>!!(S.live&&S.live.remote&&!S.live.over&&(!RM||RM.spec||(!RM.p
 function rmFx(k,...a){if(RM&&!rmApplying&&S.live?.remote)RQ.push([k,a])}
 function rmNote(t){const was=rmApplying;rmApplying=true;try{toast(t)}finally{rmApplying=was}}
 function rmRaw(ev,payload){try{RM?.ch?.send({type:'broadcast',event:ev,payload})}catch(e){}}
-function rmSend(){const L=S.live;if(!RM||RM.spec||rmApplying||!L?.remote||L.remote.code!==RM.code)return;L.seq=(L.seq||0)+1;rmRaw('st',{live:L,fx:RQ});RQ=[]}
+function rmSend(){const L=S.live;if(!RM||RM.spec||rmApplying||!L?.remote||L.remote.code!==RM.code)return;L.seq=(L.seq||0)+1;rmRaw('st',{live:L,fx:RQ,u:rmUndo});RQ=[];rmUndo=false}let rmUndo=false;
 function rmSave(){try{RM&&!RM.cam&&!RM.spec?localStorage.setItem(LSR,JSON.stringify({code:RM.code,me:RM.me})):localStorage.removeItem(LSR)}catch(e){}}
 function rmClose(){rtcStop();try{RM?.ch&&(window.__rmChannel?RM.ch.unsubscribe?.():SB.removeChannel(RM.ch))}catch(e){}RM=null;RQ=[];rmSave();rtcShow()}
 function rmTrack(){try{RM?.ch?.track({me:RM.me||'?',cam:RM.cam,spec:RM.spec})}catch(e){}}
@@ -716,7 +716,7 @@ function rmRecv(pl){const nl=pl?.live;if(!nl?.remote||!RM||nl.remote.code!==RM.c
   rmApplying=true;try{
     if(!RM.me&&!RM.spec&&nl.players.length===1){RM.spec=true;rmTrack()}
     if(!RM.me&&!RM.spec){RM.me=nl.players.find(p=>p.id!==nl.remote.host)?.id;rmSave();rmTrack()}
-    const wasOver=!first&&L.over;S.live=nl;UNDO=[];S.typed='';if(S.view==='rwait'||first)S.view='game';
+    const wasOver=!first&&L.over;if(first)UNDO=[];else if(pl.u)UNDO.pop();else{UNDO.push(JSON.stringify(L));if(UNDO.length>80)UNDO.shift()}S.live=nl;S.typed='';if(S.view==='rwait'||first)S.view='game';
     if(nl.over&&!wasOver){const rec=recOf(nl);rec.synced=true;S.games=S.games.filter(g=>g.id!==rec.id);S.games.unshift(rec);nl.players.forEach(p=>{if(!S.players.some(x=>x.id===p.id))S.players.push({...p,synced:true})});saveLocal()}
     saveLive();render();
     if(first){audio();warm();call([{o:[['intro']]},{o:[['gameon']],t:`${nl.players[nl.cur].name} to throw first. Game on!`}])}
